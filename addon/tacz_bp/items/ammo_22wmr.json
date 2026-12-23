@@ -1,0 +1,23 @@
+{
+  "format_version": "1.21.80",
+  "minecraft:item": {
+    "description": {
+      "identifier": "tacz:ammo_22wmr",
+      "menu_category": {
+        "category": "equipment"
+      }
+    },
+    "components": {
+      "minecraft:max_stack_size": 64,
+      "minecraft:icon": "tacz_ammo_22wmr",
+      "minecraft:display_name": {
+        "value": ".22 Winchester Magnum"
+      },
+      "minecraft:tags": {
+        "tags": [
+          "tacz:ammo"
+        ]
+      }
+    }
+  }
+}

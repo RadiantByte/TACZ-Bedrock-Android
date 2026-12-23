@@ -1,0 +1,28 @@
+{
+  "format_version": "1.10.0",
+  "render_controllers": {
+    "controller.render.tacz.block_impact": {
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "color": {
+        "r": "math.max(0.05, 1.0 - q.life_time / 1.5)",
+        "g": "math.max(0.05, 1.0 - q.life_time / 1.5)",
+        "b": "math.max(0.05, 1.0 - q.life_time / 1.5)",
+        "a": "0.95 * math.clamp((22.0 - q.life_time) / 0.6, 0.0, 1.0)"
+      },
+      "overlay_color": {
+        "r": 0.8,
+        "g": 0.47,
+        "b": 0.22,
+        "a": "0.32 * math.clamp(1.0 - q.life_time / 1.5, 0.0, 1.0)"
+      }
+    }
+  }
+}

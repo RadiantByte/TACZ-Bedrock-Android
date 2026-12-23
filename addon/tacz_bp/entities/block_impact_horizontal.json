@@ -1,0 +1,60 @@
+{
+  "format_version": "1.21.0",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "tacz:block_impact_horizontal",
+      "is_spawnable": false,
+      "is_summonable": true
+    },
+    "components": {
+      "minecraft:collision_box": {
+        "width": 0.1,
+        "height": 0.1
+      },
+      "minecraft:physics": {
+        "has_gravity": false,
+        "has_collision": false
+      },
+      "minecraft:pushable": {
+        "is_pushable": false,
+        "is_pushable_by_piston": false
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "cause": "all",
+            "deals_damage": "no"
+          }
+        ]
+      },
+      "minecraft:fire_immune": {},
+      "minecraft:type_family": {
+        "family": [
+          "tacz_visual"
+        ]
+      },
+      "minecraft:timer": {
+        "looping": false,
+        "time": 22.0,
+        "time_down_event": {
+          "event": "tacz:expire",
+          "target": "self"
+        }
+      }
+    },
+    "events": {
+      "tacz:expire": {
+        "add": {
+          "component_groups": [
+            "tacz:expired"
+          ]
+        }
+      }
+    },
+    "component_groups": {
+      "tacz:expired": {
+        "minecraft:instant_despawn": {}
+      }
+    }
+  }
+}

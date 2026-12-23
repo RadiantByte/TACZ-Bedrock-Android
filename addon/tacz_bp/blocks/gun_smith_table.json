@@ -1,0 +1,137 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:block": {
+    "description": {
+      "identifier": "tacz:gun_smith_table",
+      "traits": {
+        "minecraft:placement_direction": {
+          "enabled_states": [
+            "minecraft:cardinal_direction"
+          ],
+          "y_rotation_offset": 180
+        }
+      },
+      "menu_category": {
+        "category": "construction"
+      },
+      "states": {
+        "tacz:bench_head": [
+          false,
+          true
+        ]
+      }
+    },
+    "components": {
+      "minecraft:geometry": "geometry.tacz.block_gun_smith_table",
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "tacz_gun_smith_table",
+          "render_method": "alpha_test",
+          "ambient_occlusion": 0.0,
+          "face_dimming": true
+        }
+      },
+      "minecraft:collision_box": [
+        {
+          "min": [
+            0,
+            0,
+            0
+          ],
+          "max": [
+            16,
+            16,
+            16
+          ]
+        }
+      ],
+      "minecraft:selection_box": {
+        "origin": [
+          -8,
+          0,
+          -8
+        ],
+        "size": [
+          16,
+          16,
+          16
+        ]
+      },
+      "minecraft:destructible_by_mining": {
+        "base_time_to_destroy": 2.0
+      },
+      "minecraft:destructible_by_explosion": {
+        "explosion_resistance": 3.0
+      },
+      "minecraft:light_dampening": 0,
+      "minecraft:map_color": "#6B5344",
+      "minecraft:display_name": "Gun Smith Table",
+      "tacz:workbench": {}
+    },
+    "permutations": [
+      {
+        "condition": "q.block_state('minecraft:cardinal_direction') == 'north'",
+        "components": {
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('minecraft:cardinal_direction') == 'east'",
+        "components": {
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              270,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('minecraft:cardinal_direction') == 'south'",
+        "components": {
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              180,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('minecraft:cardinal_direction') == 'west'",
+        "components": {
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              90,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('tacz:bench_head')",
+        "components": {
+          "minecraft:geometry": "geometry.tacz.hidden_part",
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "tacz_target_transparent",
+              "render_method": "alpha_test",
+              "ambient_occlusion": 0.0,
+              "face_dimming": false
+            }
+          },
+          "minecraft:loot": "loot_tables/blocks/empty.json"
+        }
+      }
+    ]
+  }
+}

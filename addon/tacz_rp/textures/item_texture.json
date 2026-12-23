@@ -1,0 +1,702 @@
+{
+  "resource_pack_name": "tacz_rp",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "tacz_gun": {
+      "textures": "textures/items/tacz_gun"
+    },
+    "tacz_ammo": {
+      "textures": "textures/items/tacz_ammo"
+    },
+    "tacz_attachment": {
+      "textures": "textures/items/tacz_attachment"
+    },
+    "tacz_ammo_box": {
+      "textures": "textures/items/tacz_ammo_box"
+    },
+    "tacz_target_minecart": {
+      "textures": "textures/items/tacz_target_minecart"
+    },
+    "tacz_gun_aa12": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/aa12"
+    },
+    "tacz_gun_ai_awp": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/ai_awp"
+    },
+    "tacz_gun_ak12": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/ak12"
+    },
+    "tacz_gun_ak47": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/ak47"
+    },
+    "tacz_gun_ak74m": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/ak74m"
+    },
+    "tacz_gun_aug": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/aug"
+    },
+    "tacz_gun_b93r": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/b93r_slot"
+    },
+    "tacz_gun_cz75": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/cz75"
+    },
+    "tacz_gun_db_long": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/db_long"
+    },
+    "tacz_gun_db_short": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/db_short"
+    },
+    "tacz_gun_deagle": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/deagle"
+    },
+    "tacz_gun_deagle_golden": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/deagle_golden"
+    },
+    "tacz_gun_fn_evolys": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/fn_evolys"
+    },
+    "tacz_gun_fn_fal": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/fn_fal"
+    },
+    "tacz_gun_g36k": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/g36k"
+    },
+    "tacz_gun_glock_17": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/glock_17"
+    },
+    "tacz_gun_hcar": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/hcar"
+    },
+    "tacz_gun_hk416d": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/hk416a5"
+    },
+    "tacz_gun_hk_g3": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/hk_g3"
+    },
+    "tacz_gun_hk_mk23": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/hk_mk23"
+    },
+    "tacz_gun_hk_mp5a5": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/hk_mp5a5"
+    },
+    "tacz_gun_hk_mp7a1": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/hk_mp7a1"
+    },
+    "tacz_gun_hm50b": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/hm50b"
+    },
+    "tacz_gun_kar98": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/kar98"
+    },
+    "tacz_gun_lonetrail": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/lonetrail"
+    },
+    "tacz_gun_m1014": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/m1014"
+    },
+    "tacz_gun_m107": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/m107"
+    },
+    "tacz_gun_m16a1": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/m16a1"
+    },
+    "tacz_gun_m16a4": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/m16a4"
+    },
+    "tacz_gun_m1866": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/m1866"
+    },
+    "tacz_gun_m1897": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/m1897"
+    },
+    "tacz_gun_m1911": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/m1911"
+    },
+    "tacz_gun_m249": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/m249"
+    },
+    "tacz_gun_m320": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/m320"
+    },
+    "tacz_gun_m4a1": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/m4a1"
+    },
+    "tacz_gun_m700": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/m700"
+    },
+    "tacz_gun_m870": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/m870"
+    },
+    "tacz_gun_m95": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/m95"
+    },
+    "tacz_gun_m9a4": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/m9a4"
+    },
+    "tacz_gun_mcx_spear_lt": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/mcx_spear_lt"
+    },
+    "tacz_gun_minigun": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/minigun"
+    },
+    "tacz_gun_mk14": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/mk14"
+    },
+    "tacz_gun_mk18": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/mk18"
+    },
+    "tacz_gun_mrad": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/mrad"
+    },
+    "tacz_gun_p320": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/p320"
+    },
+    "tacz_gun_p90": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/p90"
+    },
+    "tacz_gun_pkm": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/pkm"
+    },
+    "tacz_gun_qbz_191": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/qbz_191"
+    },
+    "tacz_gun_qbz_95": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/qbz_95"
+    },
+    "tacz_gun_qr_24": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/qr_24"
+    },
+    "tacz_gun_rhino357": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/rhino357"
+    },
+    "tacz_gun_rpg7": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/rpg7"
+    },
+    "tacz_gun_rpk": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/rpk"
+    },
+    "tacz_gun_scar_h": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/scar_h"
+    },
+    "tacz_gun_scar_l": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/scar_l"
+    },
+    "tacz_gun_scar_mk20": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/scar_mk20"
+    },
+    "tacz_gun_sks_tactical": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/sks_tactical"
+    },
+    "tacz_gun_spas_12": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/spas_12"
+    },
+    "tacz_gun_spr15hb": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/spr15hb_slot"
+    },
+    "tacz_gun_springfield1873": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/springfield1873_slot"
+    },
+    "tacz_gun_svd": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/svd"
+    },
+    "tacz_gun_taurus500": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/taurus500"
+    },
+    "tacz_gun_taurus943": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/taurus943"
+    },
+    "tacz_gun_tec_9": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/tec_9"
+    },
+    "tacz_gun_timeless50": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/timeless50_slot"
+    },
+    "tacz_gun_type_81": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/type_81"
+    },
+    "tacz_gun_ump45": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/ump45"
+    },
+    "tacz_gun_urgi": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/urgi"
+    },
+    "tacz_gun_uzi": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/uzi"
+    },
+    "tacz_gun_vector45": {
+      "textures": "textures/tacz_pack/tacz/gun/slot/vector45"
+    },
+    "tacz_ammo_12g": {
+      "textures": "textures/tacz_pack/tacz/ammo/slot/12g"
+    },
+    "tacz_ammo_22wmr": {
+      "textures": "textures/tacz_pack/tacz/ammo/slot/22wmr"
+    },
+    "tacz_ammo_300blk": {
+      "textures": "textures/tacz_pack/tacz/ammo/slot/300blk"
+    },
+    "tacz_ammo_308": {
+      "textures": "textures/tacz_pack/tacz/ammo/slot/308"
+    },
+    "tacz_ammo_30_06": {
+      "textures": "textures/tacz_pack/tacz/ammo/slot/30_06"
+    },
+    "tacz_ammo_338": {
+      "textures": "textures/tacz_pack/tacz/ammo/slot/338"
+    },
+    "tacz_ammo_357mag": {
+      "textures": "textures/tacz_pack/tacz/ammo/slot/357mag"
+    },
+    "tacz_ammo_40mm": {
+      "textures": "textures/tacz_pack/tacz/ammo/slot/40mm"
+    },
+    "tacz_ammo_45_70": {
+      "textures": "textures/tacz_pack/tacz/ammo/slot/45_70"
+    },
+    "tacz_ammo_45acp": {
+      "textures": "textures/tacz_pack/tacz/ammo/slot/45acp"
+    },
+    "tacz_ammo_46x30": {
+      "textures": "textures/tacz_pack/tacz/ammo/slot/46x30"
+    },
+    "tacz_ammo_500mag": {
+      "textures": "textures/tacz_pack/tacz/ammo/slot/500mag"
+    },
+    "tacz_ammo_50ae": {
+      "textures": "textures/tacz_pack/tacz/ammo/slot/50ae"
+    },
+    "tacz_ammo_50bmg": {
+      "textures": "textures/tacz_pack/tacz/ammo/slot/50bmg"
+    },
+    "tacz_ammo_545x39": {
+      "textures": "textures/tacz_pack/tacz/ammo/slot/545x39"
+    },
+    "tacz_ammo_556x45": {
+      "textures": "textures/tacz_pack/tacz/ammo/slot/556x45"
+    },
+    "tacz_ammo_57x28": {
+      "textures": "textures/tacz_pack/tacz/ammo/slot/57x28"
+    },
+    "tacz_ammo_58x42": {
+      "textures": "textures/tacz_pack/tacz/ammo/slot/58x42"
+    },
+    "tacz_ammo_68x51fury": {
+      "textures": "textures/tacz_pack/tacz/ammo/slot/68x51fury"
+    },
+    "tacz_ammo_762x25": {
+      "textures": "textures/tacz_pack/tacz/ammo/slot/762x25"
+    },
+    "tacz_ammo_762x39": {
+      "textures": "textures/tacz_pack/tacz/ammo/slot/762x39"
+    },
+    "tacz_ammo_762x54": {
+      "textures": "textures/tacz_pack/tacz/ammo/slot/762x54"
+    },
+    "tacz_ammo_792x57": {
+      "textures": "textures/tacz_pack/tacz/ammo/slot/792x57"
+    },
+    "tacz_ammo_9mm": {
+      "textures": "textures/tacz_pack/tacz/ammo/slot/9mm"
+    },
+    "tacz_ammo_rpg_rocket": {
+      "textures": "textures/tacz_pack/tacz/ammo/slot/rpg_rocket"
+    },
+    "tacz_att_ammo_mod_fmj": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/ammo_mod_fmj"
+    },
+    "tacz_att_ammo_mod_he": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/ammo_mod_he"
+    },
+    "tacz_att_ammo_mod_hp": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/ammo_mod_hp"
+    },
+    "tacz_att_ammo_mod_i": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/ammo_mod_i"
+    },
+    "tacz_att_ammo_mod_overpressure_recoil": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/ammo_mod_overpressure_recoil"
+    },
+    "tacz_att_ammo_mod_slug": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/ammo_mod_slug"
+    },
+    "tacz_att_bayonet_6h3": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/bayonet_6h3"
+    },
+    "tacz_att_bayonet_m9": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/bayonet_m9"
+    },
+    "tacz_att_deagle_golden_long_barrel": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/deagle_golden_long_barrel"
+    },
+    "tacz_att_extended_mag_1": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/extended_mag_1"
+    },
+    "tacz_att_extended_mag_2": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/extended_mag_2"
+    },
+    "tacz_att_extended_mag_3": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/extended_mag_3"
+    },
+    "tacz_att_grip_cobra": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/grip_cobra"
+    },
+    "tacz_att_grip_cqr": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/grip_cqr"
+    },
+    "tacz_att_grip_magpul_afg": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/grip_magpul_afg"
+    },
+    "tacz_att_grip_magpul_afg_2": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/grip_magpul_afg_2"
+    },
+    "tacz_att_grip_osovets_black": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/grip_osovets_black"
+    },
+    "tacz_att_grip_rk0": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/grip_rk0"
+    },
+    "tacz_att_grip_rk1_b25u": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/grip_rk1_b25u"
+    },
+    "tacz_att_grip_rk6": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/grip_rk6"
+    },
+    "tacz_att_grip_se_5": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/grip_se_5"
+    },
+    "tacz_att_grip_td": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/grip_td"
+    },
+    "tacz_att_grip_troy": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/grip_troy"
+    },
+    "tacz_att_grip_vertical_military": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/grip_vertical_military"
+    },
+    "tacz_att_grip_vertical_ranger": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/grip_vertical_ranger"
+    },
+    "tacz_att_grip_vertical_talon": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/grip_vertical_talon"
+    },
+    "tacz_att_laser_compact": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/laser_compact_slot"
+    },
+    "tacz_att_laser_lopro": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/laser_lopro_slot"
+    },
+    "tacz_att_laser_ngal": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/laser_ngal"
+    },
+    "tacz_att_laser_nightstick": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/laser_nightstick_slot"
+    },
+    "tacz_att_laser_peq15": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/grip_td"
+    },
+    "tacz_att_laser_peq6": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/laser_peq6"
+    },
+    "tacz_att_light_extended_mag_1": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/light_extended_mag_1"
+    },
+    "tacz_att_light_extended_mag_2": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/light_extended_mag_2"
+    },
+    "tacz_att_light_extended_mag_3": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/light_extended_mag_3"
+    },
+    "tacz_att_muzzle_brake_cthulhu": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/muzzle_brake_cthulhu"
+    },
+    "tacz_att_muzzle_brake_cyclone_d2": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/muzzle_brake_cyclone_d2"
+    },
+    "tacz_att_muzzle_brake_mastiff_sg": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/muzzle_brake_mastiff_sg"
+    },
+    "tacz_att_muzzle_brake_pioneer": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/muzzle_brake_pioneer"
+    },
+    "tacz_att_muzzle_brake_timeless50": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/muzzle_brake_timeless50_slot"
+    },
+    "tacz_att_muzzle_brake_trex": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/muzzle_brake_trex"
+    },
+    "tacz_att_muzzle_choke_sg": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/muzzle_choke_sg"
+    },
+    "tacz_att_muzzle_compensator_trident": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/muzzle_compensator_trident"
+    },
+    "tacz_att_muzzle_silencer_knight_qd": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/muzzle_silencer_knight_qd"
+    },
+    "tacz_att_muzzle_silencer_mirage": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/muzzle_silencer_mirage"
+    },
+    "tacz_att_muzzle_silencer_phantom_s1": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/muzzle_silencer_phantom_s1"
+    },
+    "tacz_att_muzzle_silencer_ptilopsis": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/muzzle_silencer_ptilopsis"
+    },
+    "tacz_att_muzzle_silencer_sg": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/muzzle_silencer_sg"
+    },
+    "tacz_att_muzzle_silencer_socom_rc1": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/muzzle_silencer_socom_rc1"
+    },
+    "tacz_att_muzzle_silencer_ursus": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/muzzle_silencer_ursus"
+    },
+    "tacz_att_muzzle_silencer_vulture": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/muzzle_silencer_vulture"
+    },
+    "tacz_att_muzzle_silencer_wraith": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/muzzle_silencer_wraith"
+    },
+    "tacz_att_oem_barrel_cannon": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/oem_barrel_cannon"
+    },
+    "tacz_att_oem_grip_cover": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/oem_grip_cover"
+    },
+    "tacz_att_oem_m16a1_handguard_a2": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/oem_handguard_assault"
+    },
+    "tacz_att_oem_m1897_bayonet": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/oem_m1897_bayonet"
+    },
+    "tacz_att_oem_side_cover": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/oem_side_cover"
+    },
+    "tacz_att_oem_sight_1": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/oem_sight_1"
+    },
+    "tacz_att_oem_sight_2": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/oem_sight_2"
+    },
+    "tacz_att_oem_sight_aug": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/oem_sight_aug"
+    },
+    "tacz_att_oem_sight_hk": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/oem_sight_hk"
+    },
+    "tacz_att_oem_stock_heavy": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/oem_stock_heavy"
+    },
+    "tacz_att_oem_stock_light": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/oem_stock_light"
+    },
+    "tacz_att_oem_stock_removed": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/oem_stock_removed"
+    },
+    "tacz_att_oem_stock_tactical": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/oem_stock_tactical"
+    },
+    "tacz_att_oem_stock_unfolded": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/oem_stock_unfolded"
+    },
+    "tacz_att_scope_1866_4x": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/scope_1866_4x_slot"
+    },
+    "tacz_att_scope_1873_6x": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/scope_1873_6x_slot"
+    },
+    "tacz_att_scope_98k": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/scope_98k"
+    },
+    "tacz_att_scope_acog_ta31": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/scope_acog_ta31"
+    },
+    "tacz_att_scope_amg_10": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/scope_amg_10"
+    },
+    "tacz_att_scope_aug_default": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/scope_aug_default"
+    },
+    "tacz_att_scope_c79": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/scope_c79"
+    },
+    "tacz_att_scope_contender": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/scope_contender_slot"
+    },
+    "tacz_att_scope_elcan_4x": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/scope_elcan_4x"
+    },
+    "tacz_att_scope_hamr": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/scope_hamr_slot"
+    },
+    "tacz_att_scope_lpvo_1_6": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/scope_lpvo_1_6"
+    },
+    "tacz_att_scope_mk4ert": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/scope_mk4ert"
+    },
+    "tacz_att_scope_mk5hd": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/scope_mk5hd_slot"
+    },
+    "tacz_att_scope_pso_1": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/scope_pso_1"
+    },
+    "tacz_att_scope_qmk152": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/scope_qmk152"
+    },
+    "tacz_att_scope_reap_ir": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/scope_reap_ir"
+    },
+    "tacz_att_scope_retro_2x": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/scope_retro_2x"
+    },
+    "tacz_att_scope_standard_8x": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/scope_scout_slot"
+    },
+    "tacz_att_scope_vudu": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/scope_vudu"
+    },
+    "tacz_att_scope_xl50": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/scope_xl50"
+    },
+    "tacz_att_scope_xm157": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/scope_xm157_slot"
+    },
+    "tacz_att_shotgun_extended_mag_1": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/shotgun_extended_mag_1"
+    },
+    "tacz_att_shotgun_extended_mag_2": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/shotgun_extended_mag_2"
+    },
+    "tacz_att_shotgun_extended_mag_3": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/shotgun_extended_mag_3"
+    },
+    "tacz_att_sight_1p87": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/sight_1p87"
+    },
+    "tacz_att_sight_552": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/sight_552"
+    },
+    "tacz_att_sight_acro_pistol": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/sight_acro_pistol"
+    },
+    "tacz_att_sight_acro_rifle": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/sight_acro_rifle"
+    },
+    "tacz_att_sight_apm4s": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/sight_apm4s"
+    },
+    "tacz_att_sight_coyote": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/sight_coyote"
+    },
+    "tacz_att_sight_deltapoint_pistol": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/sight_deltapoint_pistol"
+    },
+    "tacz_att_sight_deltapoint_rifle": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/sight_deltapoint_rifle"
+    },
+    "tacz_att_sight_exp3": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/sight_exp3"
+    },
+    "tacz_att_sight_fastfire_pistol": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/sight_fastfire_pistol"
+    },
+    "tacz_att_sight_fastfire_rifle": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/sight_fastfire_rifle"
+    },
+    "tacz_att_sight_infitac_fmp13": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/sight_infitac_fmp13"
+    },
+    "tacz_att_sight_okp7": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/sight_okp7"
+    },
+    "tacz_att_sight_p90": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/sight_p90"
+    },
+    "tacz_att_sight_pk06_pistol": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/sight_pk06_pistol"
+    },
+    "tacz_att_sight_pk06_rifle": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/sight_pk06_rifle"
+    },
+    "tacz_att_sight_rmr_dot": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/sight_rmr_dot"
+    },
+    "tacz_att_sight_sro_dot": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/sight_sro_dot"
+    },
+    "tacz_att_sight_srs_02": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/sight_srs_02"
+    },
+    "tacz_att_sight_t1": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/sight_t1"
+    },
+    "tacz_att_sight_t2": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/sight_t2"
+    },
+    "tacz_att_sight_uh1": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/sight_uh1"
+    },
+    "tacz_att_sniper_extended_mag_1": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/sniper_extended_mag_1"
+    },
+    "tacz_att_sniper_extended_mag_2": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/sniper_extended_mag_2"
+    },
+    "tacz_att_sniper_extended_mag_3": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/sniper_extended_mag_3"
+    },
+    "tacz_att_stock_ak12": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/stock_ak12"
+    },
+    "tacz_att_stock_carbon_bone_c5": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/stock_carbon_bone_c5"
+    },
+    "tacz_att_stock_heavy_ctr": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/stock_heavy_ctr"
+    },
+    "tacz_att_stock_heavy_spas_12": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/stock_heavy_spas_12"
+    },
+    "tacz_att_stock_hk_slim_line": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/stock_hk_slim_line"
+    },
+    "tacz_att_stock_m4ss": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/stock_m4ss"
+    },
+    "tacz_att_stock_militech_b5": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/stock_militech_b5"
+    },
+    "tacz_att_stock_moe": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/stock_moe"
+    },
+    "tacz_att_stock_psg": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/stock_psg"
+    },
+    "tacz_att_stock_ripstock": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/stock_ripstock"
+    },
+    "tacz_att_stock_sba3": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/stock_sba3"
+    },
+    "tacz_att_stock_tactical_ar": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/stock_tactical_ar"
+    },
+    "tacz_att_stock_tactical_spas_12": {
+      "textures": "textures/tacz_pack/tacz/attachment/slot/stock_tactical_spas_12"
+    },
+    "tacz_target_item": {
+      "textures": "textures/items/tacz_target"
+    },
+    "ammo_storage": {
+      "textures": "textures/blocks/ammo_storage_north"
+    },
+    "ammo_storage_gold": {
+      "textures": "textures/blocks/ammo_storage_gold_north"
+    },
+    "ammo_storage_diamond": {
+      "textures": "textures/blocks/ammo_storage_diamond_north"
+    }
+  }
+}

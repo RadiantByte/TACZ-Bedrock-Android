@@ -1,0 +1,86 @@
+{
+  "format_version": "1.26.30",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "tacz:target_minecart",
+      "runtime_identifier": "minecraft:minecart",
+      "is_spawnable": false,
+      "is_summonable": true,
+      "is_experimental": false,
+      "properties": {
+        "tacz:rail_slope": {
+          "type": "int",
+          "range": [
+            -45,
+            45
+          ],
+          "default": 0,
+          "client_sync": true
+        }
+      }
+    },
+    "components": {
+      "minecraft:type_family": {
+        "family": [
+          "minecart",
+          "inanimate"
+        ]
+      },
+      "minecraft:physics": {},
+      "minecraft:is_stackable": {},
+      "minecraft:pushable_by_entity": {
+        "presets": [
+          {
+            "push_mode": "legacy_minecart",
+            "strength_multiplier": 0.1,
+            "min_distance": 0.01,
+            "push_scale_self": 0.5,
+            "push_scale_other": 0.25
+          }
+        ]
+      },
+      "minecraft:pushable_by_block": {},
+      "minecraft:collision_box": {
+        "width": 0.98,
+        "height": 0.7
+      },
+      "minecraft:rail_movement": {
+        "max_speed": 0.2
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "cause": "entity_explosion",
+            "deals_damage": "no"
+          },
+          {
+            "cause": "block_explosion",
+            "deals_damage": "no"
+          }
+        ]
+      },
+      "minecraft:custom_hit_test": {
+        "hitboxes": [
+          {
+            "width": 0.95,
+            "height": 0.7,
+            "pivot": [
+              0,
+              0.35,
+              0
+            ]
+          },
+          {
+            "width": 0.68,
+            "height": 1.55,
+            "pivot": [
+              0,
+              1.28,
+              0
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

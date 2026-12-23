@@ -1,0 +1,441 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.tacz.gun_pegboard",
+        "texture_width": 64,
+        "texture_height": 64
+      },
+      "bones": [
+        {
+          "name": "gun_pegboard",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -8,
+                0,
+                5
+              ],
+              "size": [
+                16,
+                16,
+                3
+              ],
+              "uv": {
+                "north": {
+                  "uv": [
+                    0.0,
+                    0.0
+                  ],
+                  "uv_size": [
+                    16.0,
+                    16.0
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    16.0,
+                    0.0
+                  ],
+                  "uv_size": [
+                    3.0,
+                    16.0
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    0.0,
+                    16.0
+                  ],
+                  "uv_size": [
+                    16.0,
+                    16.0
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    16.0,
+                    16.0
+                  ],
+                  "uv_size": [
+                    3.0,
+                    16.0
+                  ]
+                },
+                "up": {
+                  "uv": [
+                    19.0,
+                    0.0
+                  ],
+                  "uv_size": [
+                    16.0,
+                    3.0
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    19.0,
+                    6.0
+                  ],
+                  "uv_size": [
+                    16.0,
+                    -3.0
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": {
+        "identifier": "geometry.tacz.gun_pegboard_left",
+        "texture_width": 64,
+        "texture_height": 64
+      },
+      "bones": [
+        {
+          "name": "corner",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                5,
+                0,
+                -8
+              ],
+              "size": [
+                3,
+                16,
+                13
+              ],
+              "uv": {
+                "west": {
+                  "uv": [
+                    16,
+                    0
+                  ],
+                  "uv_size": [
+                    13.0,
+                    16
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    29.0,
+                    0
+                  ],
+                  "uv_size": [
+                    3.0,
+                    16
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    16,
+                    16
+                  ],
+                  "uv_size": [
+                    13.0,
+                    16
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    29.0,
+                    16
+                  ],
+                  "uv_size": [
+                    3.0,
+                    16
+                  ]
+                },
+                "up": {
+                  "uv": [
+                    19.0,
+                    32
+                  ],
+                  "uv_size": [
+                    13.0,
+                    3.0
+                  ],
+                  "uv_rotation": 270
+                },
+                "down": {
+                  "uv": [
+                    32,
+                    22.0
+                  ],
+                  "uv_size": [
+                    13.0,
+                    -3.0
+                  ],
+                  "uv_rotation": 90
+                }
+              }
+            },
+            {
+              "origin": [
+                -8,
+                0,
+                5
+              ],
+              "size": [
+                16,
+                16,
+                3
+              ],
+              "uv": {
+                "north": {
+                  "uv": [
+                    0,
+                    0
+                  ],
+                  "uv_size": [
+                    16,
+                    16
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    0,
+                    32
+                  ],
+                  "uv_size": [
+                    3.0,
+                    16
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    0,
+                    16
+                  ],
+                  "uv_size": [
+                    16,
+                    16
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    32,
+                    0
+                  ],
+                  "uv_size": [
+                    3.0,
+                    16
+                  ]
+                },
+                "up": {
+                  "uv": [
+                    3.0,
+                    32
+                  ],
+                  "uv_size": [
+                    16.0,
+                    3.0
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    32,
+                    19.0
+                  ],
+                  "uv_size": [
+                    16,
+                    -3.0
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": {
+        "identifier": "geometry.tacz.gun_pegboard_right",
+        "texture_width": 64,
+        "texture_height": 64
+      },
+      "bones": [
+        {
+          "name": "corner",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                5,
+                0,
+                -8
+              ],
+              "size": [
+                3,
+                16,
+                13
+              ],
+              "uv": {
+                "west": {
+                  "uv": [
+                    16,
+                    0
+                  ],
+                  "uv_size": [
+                    13.0,
+                    16
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    29.0,
+                    0
+                  ],
+                  "uv_size": [
+                    3.0,
+                    16
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    16,
+                    16
+                  ],
+                  "uv_size": [
+                    13.0,
+                    16
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    29.0,
+                    16
+                  ],
+                  "uv_size": [
+                    3.0,
+                    16
+                  ]
+                },
+                "up": {
+                  "uv": [
+                    19.0,
+                    32
+                  ],
+                  "uv_size": [
+                    13.0,
+                    3.0
+                  ],
+                  "uv_rotation": 270
+                },
+                "down": {
+                  "uv": [
+                    32,
+                    22.0
+                  ],
+                  "uv_size": [
+                    13.0,
+                    -3.0
+                  ],
+                  "uv_rotation": 90
+                }
+              }
+            },
+            {
+              "origin": [
+                -8,
+                0,
+                5
+              ],
+              "size": [
+                16,
+                16,
+                3
+              ],
+              "uv": {
+                "north": {
+                  "uv": [
+                    0,
+                    0
+                  ],
+                  "uv_size": [
+                    16,
+                    16
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    0,
+                    32
+                  ],
+                  "uv_size": [
+                    3.0,
+                    16
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    0,
+                    16
+                  ],
+                  "uv_size": [
+                    16,
+                    16
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    32,
+                    0
+                  ],
+                  "uv_size": [
+                    3.0,
+                    16
+                  ]
+                },
+                "up": {
+                  "uv": [
+                    3.0,
+                    32
+                  ],
+                  "uv_size": [
+                    16.0,
+                    3.0
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    32,
+                    19.0
+                  ],
+                  "uv_size": [
+                    16,
+                    -3.0
+                  ]
+                }
+              }
+            }
+          ],
+          "rotation": [
+            0,
+            -90,
+            0
+          ]
+        }
+      ]
+    }
+  ]
+}

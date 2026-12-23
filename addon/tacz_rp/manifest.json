@@ -1,0 +1,42 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "TaCZ Bedrock Android",
+    "description": "Models and textures",
+    "uuid": "6f31b787-038a-4dc3-9d62-137d84c25b3a",
+    "version": [
+      2,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      70
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "47ca9271-ca10-4421-a6fa-ac9938fe1a34",
+      "version": [
+        2,
+        0,
+        0
+      ]
+    }
+  ],
+  "capabilities": [
+    "pbr"
+  ],
+  "metadata": {
+    "authors": [
+      "MRUIAW",
+      "Rosa",
+      "MrPokeG",
+      "ZXW",
+      "Kaalu"
+    ],
+    "license": "GPL-3.0 (code), CC BY-NC-ND 4.0 (TaCZ assets)"
+  }
+}

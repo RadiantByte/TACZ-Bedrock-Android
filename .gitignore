@@ -1,0 +1,13 @@
+/.xmake/
+/.deps/
+/build/
+/dist/
+/lightdocs/
+/tests/
+/validation/
+__pycache__/
+*.py[cod]
+*.so
+*.levipack
+*.mcaddon
+.idea

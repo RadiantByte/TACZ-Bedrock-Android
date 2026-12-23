@@ -1,0 +1,33 @@
+{
+  "format_version": "1.21.80",
+  "minecraft:item": {
+    "description": {
+      "identifier": "tacz:target_minecart",
+      "menu_category": {
+        "category": "construction"
+      }
+    },
+    "components": {
+      "minecraft:max_stack_size": 1,
+      "minecraft:allow_off_hand": false,
+      "minecraft:icon": {
+        "textures": {
+          "default": "tacz_target_minecart"
+        }
+      },
+      "minecraft:display_name": {
+        "value": "item.tacz:target_minecart.name"
+      },
+      "minecraft:entity_placer": {
+        "entity": "tacz:target_minecart",
+        "use_on": [
+          "minecraft:rail",
+          "minecraft:golden_rail",
+          "minecraft:detector_rail",
+          "minecraft:activator_rail"
+        ]
+      },
+      "minecraft:interact_button": "Place Target Cart"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "format_version": "1.21.80",
+  "minecraft:item": {
+    "description": {
+      "identifier": "tacz:ammo_500mag",
+      "menu_category": {
+        "category": "equipment"
+      }
+    },
+    "components": {
+      "minecraft:max_stack_size": 42,
+      "minecraft:icon": "tacz_ammo_500mag",
+      "minecraft:display_name": {
+        "value": ".500 Magnum"
+      },
+      "minecraft:tags": {
+        "tags": [
+          "tacz:ammo"
+        ]
+      }
+    }
+  }
+}

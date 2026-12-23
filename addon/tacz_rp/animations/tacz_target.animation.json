@@ -1,0 +1,17 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.tacz.target_tip": {
+      "loop": true,
+      "bones": {
+        "target_upper": {
+          "rotation": [
+            "v.tip",
+            0,
+            0
+          ]
+        }
+      }
+    }
+  }
+}

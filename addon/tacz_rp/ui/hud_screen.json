@@ -1,0 +1,434 @@
+{
+  "namespace": "hud",
+  "tacz_hit_quad_0": {
+    "type": "image",
+    "size": [
+      6,
+      6
+    ],
+    "anchor_from": "center",
+    "anchor_to": "center",
+    "offset": [
+      -5,
+      -5
+    ],
+    "texture": "textures/ui/tacz_hit_marker",
+    "uv": [
+      0,
+      0
+    ],
+    "uv_size": [
+      64,
+      64
+    ],
+    "texture_size": [
+      128,
+      128
+    ]
+  },
+  "tacz_hit_quad_1": {
+    "type": "image",
+    "size": [
+      6,
+      6
+    ],
+    "anchor_from": "center",
+    "anchor_to": "center",
+    "offset": [
+      5,
+      -5
+    ],
+    "texture": "textures/ui/tacz_hit_marker",
+    "uv": [
+      64,
+      0
+    ],
+    "uv_size": [
+      64,
+      64
+    ],
+    "texture_size": [
+      128,
+      128
+    ]
+  },
+  "tacz_hit_quad_2": {
+    "type": "image",
+    "size": [
+      6,
+      6
+    ],
+    "anchor_from": "center",
+    "anchor_to": "center",
+    "offset": [
+      -5,
+      5
+    ],
+    "texture": "textures/ui/tacz_hit_marker",
+    "uv": [
+      0,
+      64
+    ],
+    "uv_size": [
+      64,
+      64
+    ],
+    "texture_size": [
+      128,
+      128
+    ]
+  },
+  "tacz_hit_quad_3": {
+    "type": "image",
+    "size": [
+      6,
+      6
+    ],
+    "anchor_from": "center",
+    "anchor_to": "center",
+    "offset": [
+      5,
+      5
+    ],
+    "texture": "textures/ui/tacz_hit_marker",
+    "uv": [
+      64,
+      64
+    ],
+    "uv_size": [
+      64,
+      64
+    ],
+    "texture_size": [
+      128,
+      128
+    ]
+  },
+  "tacz_hit_white": {
+    "type": "panel",
+    "size": [
+      32,
+      32
+    ],
+    "layer": 40,
+    "anchor_from": "center",
+    "anchor_to": "center",
+    "bindings": [
+      {
+        "binding_type": "global",
+        "binding_name": "#hud_title_text_string"
+      },
+      {
+        "binding_type": "view",
+        "source_property_name": "(#hud_title_text_string = '\u2063\u2063')",
+        "target_property_name": "#visible"
+      }
+    ],
+    "controls": [
+      {
+        "corner_0@hud.tacz_hit_quad_0": {}
+      },
+      {
+        "corner_1@hud.tacz_hit_quad_1": {}
+      },
+      {
+        "corner_2@hud.tacz_hit_quad_2": {}
+      },
+      {
+        "corner_3@hud.tacz_hit_quad_3": {}
+      }
+    ]
+  },
+  "tacz_hit_red": {
+    "type": "panel",
+    "size": [
+      32,
+      32
+    ],
+    "layer": 40,
+    "anchor_from": "center",
+    "anchor_to": "center",
+    "bindings": [
+      {
+        "binding_type": "global",
+        "binding_name": "#hud_title_text_string"
+      },
+      {
+        "binding_type": "view",
+        "source_property_name": "(#hud_title_text_string = '\u2063\u2064')",
+        "target_property_name": "#visible"
+      }
+    ],
+    "controls": [
+      {
+        "corner_0@hud.tacz_hit_quad_0": {
+          "color": [
+            1,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "corner_1@hud.tacz_hit_quad_1": {
+          "color": [
+            1,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "corner_2@hud.tacz_hit_quad_2": {
+          "color": [
+            1,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "corner_3@hud.tacz_hit_quad_3": {
+          "color": [
+            1,
+            0,
+            0
+          ]
+        }
+      }
+    ]
+  },
+  "tacz_hit_marker": {
+    "type": "panel",
+    "size": [
+      32,
+      32
+    ],
+    "anchor_from": "center",
+    "anchor_to": "center",
+    "controls": [
+      {
+        "flash_0@hud.tacz_hit_white": {}
+      },
+      {
+        "flash_1@hud.tacz_hit_red": {}
+      },
+      {
+        "flash_2@hud.tacz_kill_white": {}
+      },
+      {
+        "flash_3@hud.tacz_kill_red": {}
+      }
+    ],
+    "alpha": "@hud.anim_title_text_alpha_in",
+    "propagate_alpha": true
+  },
+  "tacz_hit_factory": {
+    "type": "panel",
+    "size": [
+      "100%",
+      "100%"
+    ],
+    "factory": {
+      "name": "hud_title_text_factory",
+      "control_ids": {
+        "hud_title_text": "hud_title_text@hud.tacz_hit_marker"
+      }
+    }
+  },
+  "hud_title_text/title_frame": {
+    "bindings": [
+      {
+        "binding_type": "global",
+        "binding_name": "#hud_title_text_string"
+      },
+      {
+        "binding_type": "view",
+        "source_property_name": "(not ((#hud_title_text_string = '\u2063\u2063') or (#hud_title_text_string = '\u2063\u2064') or (#hud_title_text_string = '\u2064\u2063') or (#hud_title_text_string = '\u2064\u2064')))",
+        "target_property_name": "#visible"
+      }
+    ]
+  },
+  "hud_title_text/subtitle_frame": {
+    "bindings": [
+      {
+        "binding_type": "global",
+        "binding_name": "#hud_title_text_string"
+      },
+      {
+        "binding_type": "view",
+        "source_property_name": "(not ((#hud_title_text_string = '\u2063\u2063') or (#hud_title_text_string = '\u2063\u2064') or (#hud_title_text_string = '\u2064\u2063') or (#hud_title_text_string = '\u2064\u2064')))",
+        "target_property_name": "#visible"
+      }
+    ]
+  },
+  "root_panel": {
+    "modifications": [
+      {
+        "array_name": "controls",
+        "operation": "insert_front",
+        "value": {
+          "tacz_hit_layer@hud.tacz_hit_factory": {}
+        }
+      }
+    ]
+  },
+  "tacz_hit_expand_0": {
+    "anim_type": "offset",
+    "easing": "linear",
+    "duration": 0.3,
+    "from": [
+      -5,
+      -5
+    ],
+    "to": [
+      -8,
+      -8
+    ]
+  },
+  "tacz_hit_expand_1": {
+    "anim_type": "offset",
+    "easing": "linear",
+    "duration": 0.3,
+    "from": [
+      5,
+      -5
+    ],
+    "to": [
+      8,
+      -8
+    ]
+  },
+  "tacz_hit_expand_2": {
+    "anim_type": "offset",
+    "easing": "linear",
+    "duration": 0.3,
+    "from": [
+      -5,
+      5
+    ],
+    "to": [
+      -8,
+      8
+    ]
+  },
+  "tacz_hit_expand_3": {
+    "anim_type": "offset",
+    "easing": "linear",
+    "duration": 0.3,
+    "from": [
+      5,
+      5
+    ],
+    "to": [
+      8,
+      8
+    ]
+  },
+  "tacz_kill_white": {
+    "type": "panel",
+    "size": [
+      32,
+      32
+    ],
+    "layer": 40,
+    "anchor_from": "center",
+    "anchor_to": "center",
+    "bindings": [
+      {
+        "binding_type": "global",
+        "binding_name": "#hud_title_text_string"
+      },
+      {
+        "binding_type": "view",
+        "source_property_name": "(#hud_title_text_string = '\u2064\u2063')",
+        "target_property_name": "#visible"
+      }
+    ],
+    "controls": [
+      {
+        "corner_0@hud.tacz_hit_quad_0": {
+          "offset": "@hud.tacz_hit_expand_0"
+        }
+      },
+      {
+        "corner_1@hud.tacz_hit_quad_1": {
+          "offset": "@hud.tacz_hit_expand_1"
+        }
+      },
+      {
+        "corner_2@hud.tacz_hit_quad_2": {
+          "offset": "@hud.tacz_hit_expand_2"
+        }
+      },
+      {
+        "corner_3@hud.tacz_hit_quad_3": {
+          "offset": "@hud.tacz_hit_expand_3"
+        }
+      }
+    ]
+  },
+  "tacz_kill_red": {
+    "type": "panel",
+    "size": [
+      32,
+      32
+    ],
+    "layer": 40,
+    "anchor_from": "center",
+    "anchor_to": "center",
+    "bindings": [
+      {
+        "binding_type": "global",
+        "binding_name": "#hud_title_text_string"
+      },
+      {
+        "binding_type": "view",
+        "source_property_name": "(#hud_title_text_string = '\u2064\u2064')",
+        "target_property_name": "#visible"
+      }
+    ],
+    "controls": [
+      {
+        "corner_0@hud.tacz_hit_quad_0": {
+          "color": [
+            1,
+            0,
+            0
+          ],
+          "offset": "@hud.tacz_hit_expand_0"
+        }
+      },
+      {
+        "corner_1@hud.tacz_hit_quad_1": {
+          "color": [
+            1,
+            0,
+            0
+          ],
+          "offset": "@hud.tacz_hit_expand_1"
+        }
+      },
+      {
+        "corner_2@hud.tacz_hit_quad_2": {
+          "color": [
+            1,
+            0,
+            0
+          ],
+          "offset": "@hud.tacz_hit_expand_2"
+        }
+      },
+      {
+        "corner_3@hud.tacz_hit_quad_3": {
+          "color": [
+            1,
+            0,
+            0
+          ],
+          "offset": "@hud.tacz_hit_expand_3"
+        }
+      }
+    ]
+  }
+}

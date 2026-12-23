@@ -1,0 +1,43 @@
+{
+  "format_version": "1.14.0",
+  "sound_definitions": {
+    "tacz.target_block_hit": {
+      "category": "block",
+      "min_distance": 10000.0,
+      "max_distance": 20000.0,
+      "sounds": [
+        "sounds/block/target_block_hit/target_block_hit_1",
+        "sounds/block/target_block_hit/target_block_hit_2",
+        "sounds/block/target_block_hit/target_block_hit_3",
+        "sounds/block/target_block_hit/target_block_hit_4",
+        "sounds/block/target_block_hit/target_block_hit_5",
+        "sounds/block/target_block_hit/target_block_hit_6",
+        "sounds/block/target_block_hit/target_block_hit_7"
+      ]
+    },
+    "tacz.kill": {
+      "category": "player",
+      "min_distance": 1.0,
+      "max_distance": 1024.0,
+      "sounds": [
+        "sounds/tacz_kill"
+      ]
+    },
+    "tacz.flesh_hit": {
+      "category": "player",
+      "min_distance": 1.0,
+      "max_distance": 1024.0,
+      "sounds": [
+        "sounds/tacz_flesh_hit"
+      ]
+    },
+    "tacz.head_hit": {
+      "category": "player",
+      "min_distance": 1.0,
+      "max_distance": 1024.0,
+      "sounds": [
+        "sounds/tacz_head_hit"
+      ]
+    }
+  }
+}

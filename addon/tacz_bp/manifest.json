@@ -1,0 +1,68 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "TaCZ Bedrock Android",
+    "description": "Gameplay and items",
+    "uuid": "5b984bb6-ecdd-4135-a04b-151c0a230eb3",
+    "version": [
+      2,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      70
+    ]
+  },
+  "dependencies": [
+    {
+      "uuid": "6f31b787-038a-4dc3-9d62-137d84c25b3a",
+      "version": [
+        2,
+        0,
+        0
+      ]
+    },
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.11.0"
+    },
+    {
+      "module_name": "@minecraft/server-ui",
+      "version": "2.3.0"
+    }
+  ],
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "04f383ff-3f36-41ae-a444-98d86cd5645d",
+      "version": [
+        2,
+        0,
+        0
+      ]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "9c4d1e2a-7b38-4f51-a210-6e8b9c3d4f01",
+      "version": [
+        2,
+        0,
+        0
+      ],
+      "entry": "scripts/main.js"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      "MRUIAW",
+      "Rosa",
+      "MrPokeG",
+      "ZXW",
+      "Kaalu"
+    ],
+    "license": "GPL-3.0 (code), CC BY-NC-ND 4.0 (TaCZ assets)"
+  }
+}

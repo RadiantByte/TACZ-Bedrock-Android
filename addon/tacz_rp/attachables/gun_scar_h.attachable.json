@@ -1,0 +1,36 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:attachable": {
+    "description": {
+      "identifier": "tacz:scar_h",
+      "materials": {
+        "default": "entity_alphatest",
+        "enchanted": "entity_alphatest_glint"
+      },
+      "textures": {
+        "default": "textures/tacz_pack/tacz/gun/lod/scar_h",
+        "enchanted": "textures/misc/enchanted_item_glint"
+      },
+      "geometry": {
+        "default": "geometry.tacz.gun_3p_scar_h"
+      },
+      "animations": {
+        "hide_1p": "animation.tacz.gun_hide_1p",
+        "show_3p": "animation.tacz.gun_show_3p"
+      },
+      "scripts": {
+        "animate": [
+          {
+            "hide_1p": "context.is_first_person == 1.0"
+          },
+          {
+            "show_3p": "context.is_first_person == 0.0"
+          }
+        ]
+      },
+      "render_controllers": [
+        "controller.render.item_default"
+      ]
+    }
+  }
+}

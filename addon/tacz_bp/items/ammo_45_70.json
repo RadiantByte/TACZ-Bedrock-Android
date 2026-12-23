@@ -1,0 +1,23 @@
+{
+  "format_version": "1.21.80",
+  "minecraft:item": {
+    "description": {
+      "identifier": "tacz:ammo_45_70",
+      "menu_category": {
+        "category": "equipment"
+      }
+    },
+    "components": {
+      "minecraft:max_stack_size": 48,
+      "minecraft:icon": "tacz_ammo_45_70",
+      "minecraft:display_name": {
+        "value": ".45-70 Bullet"
+      },
+      "minecraft:tags": {
+        "tags": [
+          "tacz:ammo"
+        ]
+      }
+    }
+  }
+}

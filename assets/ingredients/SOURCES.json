@@ -1,0 +1,118 @@
+{
+  "repository": "Mojang/bedrock-samples",
+  "commit": "15701fa9c13923f12662984c32c124327e40e3d3",
+  "files": {
+    "amethyst": {
+      "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/textures/items/amethyst_shard.png",
+      "sha256": "452feb403a636242661a39316a9b9f1dd4fa83563cc8b5f492f2d327b1015052"
+    },
+    "blaze_powder": {
+      "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/textures/items/blaze_powder.png",
+      "sha256": "1f1ce5f98bd9a932424ec88d91326f4d90b364c7088297f3273310c35882d5a2"
+    },
+    "blaze_rod": {
+      "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/textures/items/blaze_rod.png",
+      "sha256": "455b7e24cb99421ed4e846a9acac9814e4d8af57589dc67f2fd0ea625b28b78c"
+    },
+    "copper_ingot": {
+      "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/textures/items/copper_ingot.png",
+      "sha256": "85835decf03f3cfbf67ad628d528fa22b05857059533952fcc69cb8f3f4fbe80"
+    },
+    "diamond": {
+      "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/textures/items/diamond.png",
+      "sha256": "996f80148a6909588d8f83d462ddbea5302402ba644f8e7d2e5bf0b69119b862"
+    },
+    "end_crystal": {
+      "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/textures/items/end_crystal.png",
+      "sha256": "f57df50042517a3a4669e7b369bd46492bc978748605ad132fe999b27529091c"
+    },
+    "ender_eye": {
+      "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/textures/items/ender_eye.png",
+      "sha256": "9dcfbb9415c5573b8145c1c030cc5255304074b79b1ff7dcb284c7540aa82b48"
+    },
+    "fire_charge": {
+      "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/textures/items/fireball.png",
+      "sha256": "16864c5fa2f911e58d79b44204788f64443b1561addec9ea1ad424b9d6c537b4"
+    },
+    "glowstone_dust": {
+      "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/textures/items/glowstone_dust.png",
+      "sha256": "6926b15126e72416cec7f28e905f1afe5cb47e372aa8bce1611a3928223a57e7"
+    },
+    "gold_ingot": {
+      "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/textures/items/gold_ingot.png",
+      "sha256": "0c901e4f17de2bcde290409b76ba2395cb86232e7d2d67292b5211977a08da1d"
+    },
+    "gunpowder": {
+      "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/textures/items/gunpowder.png",
+      "sha256": "78b1c7e7a4776026837aa2714eef47be2619bca822b555d617ba5e99427bd753"
+    },
+    "iron_ingot": {
+      "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/textures/items/iron_ingot.png",
+      "sha256": "247f59e08365383582ca519c378cf2d7d966a021bd929a686f62f7cc622cd6d0"
+    },
+    "iron_nugget": {
+      "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/textures/items/iron_nugget.png",
+      "sha256": "1442104640b7233814831f7d8070d0296b89acad278398ba63072299a9052f4f"
+    },
+    "lapis": {
+      "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/textures/items/dye_powder_blue.png",
+      "sha256": "aa158721022891ee61f50b61fbfec40ce7337f13ab6365d0e04522b3658a6c0b"
+    },
+    "leather": {
+      "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/textures/items/leather.png",
+      "sha256": "40be94eadb8576ad6677b0eab9753aa6dd74a60cde095f0dc50d0cede3c9829e"
+    },
+    "netherite_ingot": {
+      "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/textures/items/netherite_ingot.png",
+      "sha256": "5327f4aec6f68e8821478084c7c9bdecf6a78649a91fa8a838d9d39db5262a7b"
+    },
+    "quartz": {
+      "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/textures/items/quartz.png",
+      "sha256": "99603cfe24d295f6a1f4cc54d56c03f4bcb92fbe68d781ed2da9588f9681c43c"
+    },
+    "redstone": {
+      "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/textures/items/redstone_dust.png",
+      "sha256": "ddbc3019cd89c9740c460a2b135c69496ad01f1dd5dea70f3526203b95e033a6"
+    },
+    "stick": {
+      "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/textures/items/stick.png",
+      "sha256": "ed1fa033e9f46514cf2bdfce1cef503027614de6875d5fe3e117cd9d754acb8a"
+    },
+    "copper_block": {
+      "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/textures/blocks/copper_block.png",
+      "sha256": "f2a4e847dbf7ffee41cda7a1695661e637fc11e53b0d7a28d7cdee76fb41981d"
+    },
+    "crying_obsidian": {
+      "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/textures/blocks/crying_obsidian.png",
+      "sha256": "4f4923f668a18bb654b9561edf29767c037c9fb4ebba555fad315d4bd53ab7af"
+    },
+    "glass": {
+      "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/textures/blocks/glass.png",
+      "sha256": "d05046fbbde177285eda910568cf2522001addd956d8eded476df6b4c2f09e2a"
+    },
+    "oak_log": {
+      "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/textures/blocks/log_oak.png",
+      "sha256": "7abc3068a65c71784b14562ba254e3420c6d6301c8eb33d29fd25084f7e95c86"
+    },
+    "oak_planks": {
+      "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/textures/blocks/planks_oak.png",
+      "sha256": "6a3494fc450899887a54a558f23868b9136a8da92c4b818756a3add5fb6fc9f3"
+    },
+    "observer": {
+      "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/textures/blocks/observer_front.png",
+      "sha256": "5284ccb3dc32f35900f9afad34ab39371a4d02b3687f045f926988dfe5ecbcdb"
+    },
+    "shroomlight": {
+      "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/textures/blocks/shroomlight.png",
+      "sha256": "c3e89e5dfee2d06e53789ae9934dfd7ae38d4bbc6ce0f7908737f0b9eb58db59"
+    },
+    "wool": {
+      "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/textures/blocks/wool_colored_white.png",
+      "sha256": "c240f74136d8859fb3a2d37bd2786b33c8fcedc27f57db1d2cf228da0e921ea1"
+    },
+    "fallback": {
+      "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/textures/ui/missing_item.png",
+      "sha256": "ef5615ca393aea41b6833de7e94b7e486a4091e9a4993d33a9adeeeb4a1feed5"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "format_version": "1.21.80",
+  "minecraft:item": {
+    "description": {
+      "identifier": "tacz:ammo_545x39",
+      "menu_category": {
+        "category": "equipment"
+      }
+    },
+    "components": {
+      "minecraft:max_stack_size": 60,
+      "minecraft:icon": "tacz_ammo_545x39",
+      "minecraft:display_name": {
+        "value": "5.45x39mm Bullet"
+      },
+      "minecraft:tags": {
+        "tags": [
+          "tacz:ammo"
+        ]
+      }
+    }
+  }
+}

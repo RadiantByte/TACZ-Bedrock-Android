@@ -1,0 +1,18 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.tacz.target_minecart": {
+      "geometry": "Geometry.default",
+      "materials": [
+        { "*": "Material.default" },
+        { "center_illuminated": "Material.emissive" },
+        { "center2_illuminated": "Material.emissive" }
+      ],
+      "textures": ["Texture.default"],
+      "part_visibility": [
+        { "head": false },
+        { "head2": false }
+      ]
+    }
+  }
+}

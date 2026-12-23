@@ -1,0 +1,12 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "tacz:bullet",
+      "materials": { "default": "entity_alphatest" },
+      "textures": { "default": "textures/entity/tacz_bullet" },
+      "geometry": { "default": "geometry.tacz.bullet" },
+      "render_controllers": ["controller.render.tacz.bullet_experiment"]
+    }
+  }
+}

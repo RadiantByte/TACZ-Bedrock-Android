@@ -1,0 +1,33 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "tacz:target_minecart",
+      "materials": {
+        "default": "entity_alphatest",
+        "emissive": "entity_emissive_alpha"
+      },
+      "textures": {
+        "default": "textures/entity/target_minecart"
+      },
+      "geometry": {
+        "default": "geometry.tacz.target_minecart"
+      },
+      "animations": {
+        "move": "animation.tacz.target_minecart.move"
+      },
+      "scripts": {
+        "pre_animation": [
+          "variable.hurt = math.max(0.0, query.hurt_time - query.frame_alpha);",
+          "variable.damage = math.max(0.0, (40.0 - query.structural_integrity) - query.frame_alpha);"
+        ],
+        "animate": [
+          "move"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.tacz.target_minecart"
+      ]
+    }
+  }
+}

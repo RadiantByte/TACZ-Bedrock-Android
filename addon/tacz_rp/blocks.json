@@ -1,0 +1,23 @@
+{
+  "format_version": [
+    1,
+    21,
+    40
+  ],
+  "tacz:gun_smith_table": {
+    "sound": "wood",
+    "textures": "tacz_gun_smith_table"
+  },
+  "tacz:ammo_workbench": {
+    "sound": "metal",
+    "textures": "tacz_ammo_workbench"
+  },
+  "tacz:attachment_workbench": {
+    "sound": "metal",
+    "textures": "tacz_attachment_workbench"
+  },
+  "tacz:target": {
+    "sound": "metal",
+    "textures": "tacz_target"
+  }
+}

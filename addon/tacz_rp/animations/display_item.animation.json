@@ -1,0 +1,32 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.tacz.display_item": {
+      "loop": true,
+      "bones": {
+        "world_facing": {
+          "position": [
+            0,
+            "q.property('tacz:statue_mount') ? math.sin(q.life_time * 114.59156) * 0.8 : 0.0",
+            0
+          ],
+          "scale": "q.property('tacz:statue_mount') ? 0.85 : (q.property('tacz:case_mount') ? 0.68 : 0.5)"
+        },
+        "turn": {
+          "rotation": [
+            0,
+            0,
+            "q.property('tacz:statue_mount') ? 0.0 : q.property('tacz:rotation') * 45.0"
+          ]
+        },
+        "mount": {
+          "rotation": [
+            0,
+            "q.property('tacz:statue_mount') ? 180.0 : 0.0",
+            0
+          ]
+        }
+      }
+    }
+  }
+}

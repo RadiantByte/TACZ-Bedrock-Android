@@ -1,0 +1,25 @@
+{
+  "format_version": "1.21.80",
+  "minecraft:item": {
+    "description": {
+      "identifier": "tacz:att_laser_lopro",
+      "menu_category": {
+        "category": "equipment"
+      }
+    },
+    "components": {
+      "minecraft:max_stack_size": 1,
+      "minecraft:allow_off_hand": true,
+      "minecraft:icon": "tacz_att_laser_lopro",
+      "minecraft:display_name": {
+        "value": "Lopro Tactical Laser"
+      },
+      "minecraft:tags": {
+        "tags": [
+          "tacz:attachment",
+          "tacz:att_laser"
+        ]
+      }
+    }
+  }
+}

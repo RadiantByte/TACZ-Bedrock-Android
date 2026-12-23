@@ -1,0 +1,22 @@
+TaCZ Bedrock for Android
+
+Android contributors
+Rosa, MrPokeG, ZXW & Kaalu
+
+Bedrock port and reused C++ code
+MRUIAW and TaCZ-Bedrock contributors
+https://github.com/MRUIAW/TACZ-Bedrock/tree/8309caa59e55cb800e0836d4c3ab8ab659b31143
+
+Original Java mod and TaCZ assets
+Timeless and Classics Guns Zero by MCModderAnchor and contributors
+https://github.com/MCModderAnchor/TACZ
+TaCZ assets retain CC BY-NC-ND 4.0.
+https://creativecommons.org/licenses/by-nc-nd/4.0/
+
+The Android code and the reused GPL code are distributed under GPL-3.0.
+LeviLauncher preloader is from LiteLDev. The optional LeviCreativeTabs provider
+uses the LeviCreativeTabs v1.0.3 C ABI under MIT. The bundled native dependencies
+and the Monocraft font have their own notices in licenses/.
+
+Ingredient icons are from Mojang Studios' Bedrock samples. See
+assets/ingredients/SOURCES.json for the source paths and checksums.

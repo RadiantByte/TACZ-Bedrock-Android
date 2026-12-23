@@ -1,0 +1,20 @@
+{
+  "format_version": "1.21.80",
+  "minecraft:item": {
+    "description": {
+      "identifier": "tacz:target_item",
+      "menu_category": {
+        "category": "construction"
+      }
+    },
+    "components": {
+      "minecraft:display_name": {
+        "value": "item.tacz:target_item.name"
+      },
+      "minecraft:icon": "tacz_target_item",
+      "minecraft:block_placer": {
+        "block": "tacz:target"
+      }
+    }
+  }
+}

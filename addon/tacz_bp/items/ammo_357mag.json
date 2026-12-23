@@ -1,0 +1,23 @@
+{
+  "format_version": "1.21.80",
+  "minecraft:item": {
+    "description": {
+      "identifier": "tacz:ammo_357mag",
+      "menu_category": {
+        "category": "equipment"
+      }
+    },
+    "components": {
+      "minecraft:max_stack_size": 48,
+      "minecraft:icon": "tacz_ammo_357mag",
+      "minecraft:display_name": {
+        "value": ".357 Magnum"
+      },
+      "minecraft:tags": {
+        "tags": [
+          "tacz:ammo"
+        ]
+      }
+    }
+  }
+}

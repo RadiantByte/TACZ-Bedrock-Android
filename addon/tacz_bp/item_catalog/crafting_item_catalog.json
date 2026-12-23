@@ -1,0 +1,380 @@
+{
+  "format_version": "1.21.60",
+  "minecraft:crafting_items_catalog": {
+    "categories": [
+      {
+        "category_name": "construction",
+        "groups": [
+          {
+            "group_identifier": {
+              "icon": "tacz:gun_smith_table",
+              "name": "tacz:group.workbench"
+            },
+            "items": [
+              "tacz:ammo_workbench",
+              "tacz:gun_smith_table",
+              "tacz:attachment_workbench"
+            ]
+          },
+          {
+            "group_identifier": {
+              "icon": "tacz:target_item",
+              "name": "tacz:group.blocks"
+            },
+            "items": [
+              "tacz:target_item",
+              "tacz:target_minecart",
+              "tacz:gun_pegboard",
+              "tacz:glow_gun_pegboard",
+              "tacz:gun_display_case",
+              "tacz:statue"
+            ]
+          },
+          {
+            "group_identifier": {
+              "name": "tacz:group.ammo_storage",
+              "icon": "tacz:ammo_storage"
+            },
+            "items": [
+              "tacz:ammo_storage",
+              "tacz:ammo_storage_gold",
+              "tacz:ammo_storage_diamond"
+            ]
+          }
+        ]
+      },
+      {
+        "category_name": "equipment",
+        "groups": [
+          {
+            "group_identifier": {
+              "icon": "tacz:glock_17",
+              "name": "tacz:group.pistol"
+            },
+            "items": [
+              "tacz:glock_17",
+              "tacz:deagle",
+              "tacz:cz75",
+              "tacz:deagle_golden",
+              "tacz:p320",
+              "tacz:m1911",
+              "tacz:b93r",
+              "tacz:timeless50",
+              "tacz:taurus943",
+              "tacz:rhino357",
+              "tacz:lonetrail",
+              "tacz:hk_mk23",
+              "tacz:taurus500",
+              "tacz:m9a4",
+              "tacz:tec_9"
+            ]
+          },
+          {
+            "group_identifier": {
+              "icon": "tacz:ai_awp",
+              "name": "tacz:group.sniper"
+            },
+            "items": [
+              "tacz:ai_awp",
+              "tacz:m95",
+              "tacz:m700",
+              "tacz:m107",
+              "tacz:springfield1873",
+              "tacz:kar98",
+              "tacz:svd",
+              "tacz:hm50b",
+              "tacz:mrad"
+            ]
+          },
+          {
+            "group_identifier": {
+              "icon": "tacz:mk14",
+              "name": "tacz:group.dmr"
+            },
+            "items": [
+              "tacz:sks_tactical",
+              "tacz:scar_mk20",
+              "tacz:mk14",
+              "tacz:spr15hb",
+              "tacz:m1866"
+            ]
+          },
+          {
+            "group_identifier": {
+              "icon": "tacz:ak47",
+              "name": "tacz:group.rifle"
+            },
+            "items": [
+              "tacz:ak47",
+              "tacz:m4a1",
+              "tacz:hk_g3",
+              "tacz:scar_h",
+              "tacz:scar_l",
+              "tacz:m16a1",
+              "tacz:m16a4",
+              "tacz:hk416d",
+              "tacz:aug",
+              "tacz:type_81",
+              "tacz:qbz_95",
+              "tacz:g36k",
+              "tacz:qbz_191",
+              "tacz:fn_fal",
+              "tacz:mcx_spear_lt",
+              "tacz:hcar",
+              "tacz:qr_24",
+              "tacz:ak74m",
+              "tacz:mk18",
+              "tacz:ak12",
+              "tacz:urgi"
+            ]
+          },
+          {
+            "group_identifier": {
+              "icon": "tacz:db_short",
+              "name": "tacz:group.shotgun"
+            },
+            "items": [
+              "tacz:db_long",
+              "tacz:db_short",
+              "tacz:m1897",
+              "tacz:m870",
+              "tacz:aa12",
+              "tacz:spas_12",
+              "tacz:m1014"
+            ]
+          },
+          {
+            "group_identifier": {
+              "icon": "tacz:hk_mp5a5",
+              "name": "tacz:group.smg"
+            },
+            "items": [
+              "tacz:hk_mp5a5",
+              "tacz:uzi",
+              "tacz:vector45",
+              "tacz:ump45",
+              "tacz:p90",
+              "tacz:hk_mp7a1"
+            ]
+          },
+          {
+            "group_identifier": {
+              "icon": "tacz:rpg7",
+              "name": "tacz:group.rpg"
+            },
+            "items": [
+              "tacz:m320",
+              "tacz:rpg7"
+            ]
+          },
+          {
+            "group_identifier": {
+              "icon": "tacz:m249",
+              "name": "tacz:group.mg"
+            },
+            "items": [
+              "tacz:m249",
+              "tacz:rpk",
+              "tacz:minigun",
+              "tacz:fn_evolys",
+              "tacz:pkm"
+            ]
+          },
+          {
+            "group_identifier": {
+              "icon": "tacz:att_scope_acog_ta31",
+              "name": "tacz:group.scope"
+            },
+            "items": [
+              "tacz:att_sight_deltapoint_pistol",
+              "tacz:att_sight_fastfire_pistol",
+              "tacz:att_sight_rmr_dot",
+              "tacz:att_sight_sro_dot",
+              "tacz:att_sight_acro_pistol",
+              "tacz:att_sight_pk06_pistol",
+              "tacz:att_sight_t1",
+              "tacz:att_sight_infitac_fmp13",
+              "tacz:att_sight_deltapoint_rifle",
+              "tacz:att_sight_fastfire_rifle",
+              "tacz:att_sight_t2",
+              "tacz:att_sight_okp7",
+              "tacz:att_sight_srs_02",
+              "tacz:att_sight_coyote",
+              "tacz:att_sight_1p87",
+              "tacz:att_sight_552",
+              "tacz:att_sight_exp3",
+              "tacz:att_sight_uh1",
+              "tacz:att_sight_acro_rifle",
+              "tacz:att_sight_pk06_rifle",
+              "tacz:att_scope_acog_ta31",
+              "tacz:att_sight_apm4s",
+              "tacz:att_scope_retro_2x",
+              "tacz:att_scope_qmk152",
+              "tacz:att_scope_hamr",
+              "tacz:att_scope_c79",
+              "tacz:att_scope_98k",
+              "tacz:att_scope_contender",
+              "tacz:att_scope_elcan_4x",
+              "tacz:att_scope_reap_ir",
+              "tacz:att_scope_1866_4x",
+              "tacz:att_scope_1873_6x",
+              "tacz:att_scope_lpvo_1_6",
+              "tacz:att_scope_mk4ert",
+              "tacz:att_scope_amg_10",
+              "tacz:att_scope_vudu",
+              "tacz:att_scope_xm157",
+              "tacz:att_scope_standard_8x",
+              "tacz:att_scope_xl50",
+              "tacz:att_scope_mk5hd"
+            ]
+          },
+          {
+            "group_identifier": {
+              "icon": "tacz:att_muzzle_compensator_trident",
+              "name": "tacz:group.muzzle"
+            },
+            "items": [
+              "tacz:att_muzzle_silencer_mirage",
+              "tacz:att_muzzle_silencer_ptilopsis",
+              "tacz:att_muzzle_silencer_wraith",
+              "tacz:att_deagle_golden_long_barrel",
+              "tacz:att_bayonet_6h3",
+              "tacz:att_bayonet_m9",
+              "tacz:att_muzzle_brake_cyclone_d2",
+              "tacz:att_muzzle_compensator_trident",
+              "tacz:att_muzzle_brake_pioneer",
+              "tacz:att_muzzle_brake_cthulhu",
+              "tacz:att_muzzle_silencer_phantom_s1",
+              "tacz:att_muzzle_silencer_ursus",
+              "tacz:att_muzzle_silencer_knight_qd",
+              "tacz:att_muzzle_silencer_socom_rc1",
+              "tacz:att_muzzle_brake_trex",
+              "tacz:att_muzzle_brake_mastiff_sg",
+              "tacz:att_muzzle_silencer_sg",
+              "tacz:att_muzzle_choke_sg",
+              "tacz:att_muzzle_brake_timeless50",
+              "tacz:att_muzzle_silencer_vulture"
+            ]
+          },
+          {
+            "group_identifier": {
+              "icon": "tacz:att_stock_militech_b5",
+              "name": "tacz:group.stock"
+            },
+            "items": [
+              "tacz:att_oem_stock_light",
+              "tacz:att_oem_stock_removed",
+              "tacz:att_oem_stock_tactical",
+              "tacz:att_oem_stock_unfolded",
+              "tacz:att_stock_ak12",
+              "tacz:att_stock_carbon_bone_c5",
+              "tacz:att_stock_heavy_ctr",
+              "tacz:att_stock_hk_slim_line",
+              "tacz:att_stock_m4ss",
+              "tacz:att_stock_militech_b5",
+              "tacz:att_stock_moe",
+              "tacz:att_stock_ripstock",
+              "tacz:att_stock_sba3",
+              "tacz:att_stock_tactical_ar",
+              "tacz:att_stock_psg"
+            ]
+          },
+          {
+            "group_identifier": {
+              "icon": "tacz:att_grip_magpul_afg_2",
+              "name": "tacz:group.grip"
+            },
+            "items": [
+              "tacz:att_grip_troy",
+              "tacz:att_grip_magpul_afg",
+              "tacz:att_grip_magpul_afg_2",
+              "tacz:att_grip_se_5",
+              "tacz:att_grip_cobra",
+              "tacz:att_grip_rk6",
+              "tacz:att_grip_td",
+              "tacz:att_grip_osovets_black",
+              "tacz:att_grip_vertical_talon",
+              "tacz:att_grip_rk0",
+              "tacz:att_grip_vertical_military",
+              "tacz:att_grip_rk1_b25u",
+              "tacz:att_grip_vertical_ranger"
+            ]
+          },
+          {
+            "group_identifier": {
+              "icon": "tacz:att_extended_mag_3",
+              "name": "tacz:group.extended_mag"
+            },
+            "items": [
+              "tacz:att_extended_mag_1",
+              "tacz:att_extended_mag_2",
+              "tacz:att_extended_mag_3",
+              "tacz:att_light_extended_mag_1",
+              "tacz:att_light_extended_mag_2",
+              "tacz:att_light_extended_mag_3",
+              "tacz:att_shotgun_extended_mag_1",
+              "tacz:att_shotgun_extended_mag_2",
+              "tacz:att_shotgun_extended_mag_3",
+              "tacz:att_sniper_extended_mag_1",
+              "tacz:att_sniper_extended_mag_2",
+              "tacz:att_sniper_extended_mag_3",
+              "tacz:att_ammo_mod_fmj",
+              "tacz:att_ammo_mod_hp",
+              "tacz:att_ammo_mod_i",
+              "tacz:att_ammo_mod_slug",
+              "tacz:att_ammo_mod_he",
+              "tacz:att_ammo_mod_overpressure_recoil"
+            ]
+          },
+          {
+            "group_identifier": {
+              "icon": "tacz:att_laser_compact",
+              "name": "tacz:group.laser"
+            },
+            "items": [
+              "tacz:att_laser_compact",
+              "tacz:att_laser_nightstick",
+              "tacz:att_laser_peq6",
+              "tacz:att_laser_lopro",
+              "tacz:att_laser_ngal"
+            ]
+          },
+          {
+            "group_identifier": {
+              "icon": "tacz:ammo_762x39",
+              "name": "tacz:group.ammo"
+            },
+            "items": [
+              "tacz:ammo_box",
+              "tacz:ammo_22wmr",
+              "tacz:ammo_45acp",
+              "tacz:ammo_762x25",
+              "tacz:ammo_9mm",
+              "tacz:ammo_46x30",
+              "tacz:ammo_57x28",
+              "tacz:ammo_300blk",
+              "tacz:ammo_545x39",
+              "tacz:ammo_556x45",
+              "tacz:ammo_58x42",
+              "tacz:ammo_762x39",
+              "tacz:ammo_308",
+              "tacz:ammo_68x51fury",
+              "tacz:ammo_762x54",
+              "tacz:ammo_792x57",
+              "tacz:ammo_30_06",
+              "tacz:ammo_338",
+              "tacz:ammo_357mag",
+              "tacz:ammo_45_70",
+              "tacz:ammo_500mag",
+              "tacz:ammo_50ae",
+              "tacz:ammo_50bmg",
+              "tacz:ammo_40mm",
+              "tacz:ammo_rpg_rocket",
+              "tacz:ammo_12g"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

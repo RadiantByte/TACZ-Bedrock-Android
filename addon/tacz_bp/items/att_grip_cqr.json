@@ -1,0 +1,26 @@
+{
+  "format_version": "1.21.80",
+  "minecraft:item": {
+    "description": {
+      "identifier": "tacz:att_grip_cqr",
+      "menu_category": {
+        "category": "none",
+        "is_hidden_in_commands": false
+      }
+    },
+    "components": {
+      "minecraft:max_stack_size": 1,
+      "minecraft:allow_off_hand": true,
+      "minecraft:icon": "tacz_att_grip_cqr",
+      "minecraft:display_name": {
+        "value": "Hera Arms CQR Grip"
+      },
+      "minecraft:tags": {
+        "tags": [
+          "tacz:attachment",
+          "tacz:att_grip"
+        ]
+      }
+    }
+  }
+}

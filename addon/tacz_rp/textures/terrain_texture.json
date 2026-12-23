@@ -1,0 +1,108 @@
+{
+  "resource_pack_name": "tacz",
+  "texture_name": "atlas.terrain",
+  "texture_data": {
+    "tacz_gun_smith_table": {
+      "textures": "textures/blocks/tacz_gun_smith_table"
+    },
+    "tacz_ammo_workbench": {
+      "textures": "textures/blocks/tacz_ammo_workbench"
+    },
+    "tacz_attachment_workbench": {
+      "textures": "textures/blocks/tacz_attachment_workbench"
+    },
+    "tacz_target": {
+      "textures": "textures/blocks/tacz_target"
+    },
+    "tacz_hole_cool": {
+      "textures": "textures/blocks/tacz_hole_cool"
+    },
+    "tacz_target_transparent": {
+      "textures": "textures/blocks/tacz_target_transparent"
+    },
+    "ammo_storage": {
+      "textures": "textures/blocks/ammo_storage"
+    },
+    "ammo_storage_gold": {
+      "textures": "textures/blocks/ammo_storage_gold"
+    },
+    "ammo_storage_diamond": {
+      "textures": "textures/blocks/ammo_storage_diamond"
+    },
+    "ammo_storage_north": {
+      "textures": "textures/blocks/ammo_storage_north"
+    },
+    "ammo_storage_east": {
+      "textures": "textures/blocks/ammo_storage_east"
+    },
+    "ammo_storage_south": {
+      "textures": "textures/blocks/ammo_storage_south"
+    },
+    "ammo_storage_west": {
+      "textures": "textures/blocks/ammo_storage_west"
+    },
+    "ammo_storage_up": {
+      "textures": "textures/blocks/ammo_storage_up"
+    },
+    "ammo_storage_down": {
+      "textures": "textures/blocks/ammo_storage_down"
+    },
+    "ammo_storage_gold_north": {
+      "textures": "textures/blocks/ammo_storage_gold_north"
+    },
+    "ammo_storage_gold_east": {
+      "textures": "textures/blocks/ammo_storage_gold_east"
+    },
+    "ammo_storage_gold_south": {
+      "textures": "textures/blocks/ammo_storage_gold_south"
+    },
+    "ammo_storage_gold_west": {
+      "textures": "textures/blocks/ammo_storage_gold_west"
+    },
+    "ammo_storage_gold_up": {
+      "textures": "textures/blocks/ammo_storage_gold_up"
+    },
+    "ammo_storage_gold_down": {
+      "textures": "textures/blocks/ammo_storage_gold_down"
+    },
+    "ammo_storage_diamond_north": {
+      "textures": "textures/blocks/ammo_storage_diamond_north"
+    },
+    "ammo_storage_diamond_east": {
+      "textures": "textures/blocks/ammo_storage_diamond_east"
+    },
+    "ammo_storage_diamond_south": {
+      "textures": "textures/blocks/ammo_storage_diamond_south"
+    },
+    "ammo_storage_diamond_west": {
+      "textures": "textures/blocks/ammo_storage_diamond_west"
+    },
+    "ammo_storage_diamond_up": {
+      "textures": "textures/blocks/ammo_storage_diamond_up"
+    },
+    "ammo_storage_diamond_down": {
+      "textures": "textures/blocks/ammo_storage_diamond_down"
+    },
+    "pegboard": {
+      "textures": "textures/blocks/pegboard"
+    },
+    "glow_pegboard": {
+      "textures": "textures/blocks/glow_pegboard"
+    },
+    "display_case_all": {
+      "textures": "textures/blocks/display_case_all"
+    },
+    "statue": {
+      "textures": "textures/blocks/statue"
+    },
+    "peg_board_cornor": {
+      "textures": "textures/blocks/peg_board_cornor"
+    },
+    "glow_pegboard_cornor": {
+      "textures": "textures/blocks/glow_pegboard_cornor"
+    },
+    "tacz_statue_icon": {
+      "textures": "textures/items/tacz_statue"
+    }
+  }
+}

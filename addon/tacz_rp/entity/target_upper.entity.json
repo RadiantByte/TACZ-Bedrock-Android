@@ -1,0 +1,35 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "tacz:target_upper",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/tacz_target"
+      },
+      "geometry": {
+        "default": "geometry.tacz.target_upper"
+      },
+      "render_controllers": [
+        "controller.render.tacz.target_upper"
+      ],
+      "animations": {
+        "tip": "animation.tacz.target_tip"
+      },
+      "scripts": {
+        "animate": [
+          "tip"
+        ],
+        "initialize": [
+          "v.tip = -q.property('tacz:tilt');"
+        ],
+        "pre_animation": [
+          "v.goal_tip = -q.property('tacz:tilt');",
+          "v.tip = v.tip + math.clamp(v.goal_tip - v.tip, -900.0 * q.delta_time, 360.0 * q.delta_time);"
+        ]
+      }
+    }
+  }
+}

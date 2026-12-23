@@ -1,0 +1,33 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "tacz:gold_ammo_box"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "PIP",
+      "P P",
+      "PPP"
+    ],
+    "key": {
+      "I": {
+        "item": "minecraft:gold_ingot"
+      },
+      "P": {
+        "tag": "minecraft:planks"
+      }
+    },
+    "unlock": [
+      {
+        "item": "minecraft:gold_ingot"
+      }
+    ],
+    "result": {
+      "item": "tacz:ammo_box",
+      "count": 1
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "format_version": "1.21.80",
+  "minecraft:item": {
+    "description": {
+      "identifier": "tacz:springfield1873",
+      "menu_category": {
+        "category": "equipment"
+      }
+    },
+    "components": {
+      "minecraft:max_stack_size": 1,
+      "minecraft:hand_equipped": true,
+      "minecraft:allow_off_hand": false,
+      "minecraft:can_destroy_in_creative": false,
+      "minecraft:icon": "tacz_gun_springfield1873",
+      "minecraft:display_name": {
+        "value": "Springfield 1873 Trapdoor Rifle"
+      },
+      "minecraft:tags": {
+        "tags": [
+          "tacz:gun",
+          "tacz:gun_sniper"
+        ]
+      }
+    }
+  }
+}

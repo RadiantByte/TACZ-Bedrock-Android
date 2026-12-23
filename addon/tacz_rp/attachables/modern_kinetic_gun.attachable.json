@@ -1,0 +1,20 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:attachable": {
+    "description": {
+      "identifier": "tacz:modern_kinetic_gun",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/items/tacz_gun"
+      },
+      "geometry": {
+        "default": "geometry.tacz.empty_hand"
+      },
+      "render_controllers": [
+        "controller.render.tacz.empty_hand"
+      ]
+    }
+  }
+}

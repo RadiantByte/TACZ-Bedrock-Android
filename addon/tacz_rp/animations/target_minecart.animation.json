@@ -1,0 +1,30 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.tacz.target_minecart.move": {
+      "loop": true,
+      "bones": {
+        "root": {
+          "position": [
+            0,
+            -1.4,
+            0
+          ],
+          "rotation": [
+            0,
+            "-query.body_y_rotation",
+            0
+          ]
+        },
+        "chassis": {
+          "scale": 1.125,
+          "rotation": [
+            "variable.hurt > 0.0 ? -math.sin(variable.hurt * 57.29578) * variable.hurt * variable.damage / 10.0 * query.hurt_direction : 0.0",
+            0,
+            "query.property('tacz:rail_slope')"
+          ]
+        }
+      }
+    }
+  }
+}
