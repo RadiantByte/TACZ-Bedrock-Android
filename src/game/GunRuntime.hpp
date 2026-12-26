@@ -14,6 +14,8 @@
 #include <unordered_map>
 #include <vector>
 
+#include <nlohmann/json_fwd.hpp>
+
 #include "GunRenderer3D.hpp"
 #include "gun/AllowAttachment.h"
 #include "gun/AttachmentEffects.h"
@@ -151,6 +153,10 @@ struct CarrierNbt {
     std::string gunId;
     std::string ammoId;
     std::string attachmentId;
+    std::string instanceId;
+    int inventorySlot = -1;
+    gun::InstalledAttachments installed{};
+    int loadedRounds = -1;
     bool hasAmmoCount = false;
     int ammoCount = 0;
     bool hasFireMode = false;
@@ -248,10 +254,7 @@ struct HudSnapshot {
     bool recoilHooked = false;
     bool cameraBonesHooked = false;
     bool crawlHooked = false;
-    bool packetReady = false;
-    uint64_t commandsSent = 0;
-    uint64_t serverCmdsHandled = 0;
-    uint64_t scriptEventsExecuted = 0;
+    bool scriptBridgeHooked = false;
     uint64_t cameraInjected = 0;
     float currentWorldFov = 70.0f;
     std::string moveState = "idle";
@@ -443,6 +446,7 @@ struct ThirdPersonPoseState {
     bool sprinting = false;
     bool reloading = false;
     float reloadProgress = 0.0f;
+    float melee = 0.f;
     float recoilKick = 0.0f;
     float idleTime = 0.0f;
 };
@@ -455,7 +459,6 @@ public:
     using SoundSink = std::function<void(const std::string& assetPath, float volume, float pitch)>;
     using SoundStopSink = std::function<void()>;
     using RecoilSink = std::function<void(float pitchDeg, float yawDeg)>;
-    using CommandSink = std::function<void(std::string command)>;
 
     void setLogger(LogFn info, LogFn warn);
     void setImageSink(ImageSink sink);
@@ -463,7 +466,6 @@ public:
     void setSoundSink(SoundSink sink);
     void setSoundStopSink(SoundStopSink sink);
     void setRecoilSink(RecoilSink sink);
-    void setCommandSink(CommandSink sink);
     void setLoadoutStoragePath(const std::filesystem::path& path);
 
     PackStats loadGunPacks(const std::vector<std::filesystem::path>& candidates);
@@ -476,6 +478,7 @@ public:
 
     void setBridgeActive(bool active);
     void syncHeldCarrier(const CarrierNbt& held);
+    void publishMuzzle(uint64_t epoch, glm::vec3 origin, double time);
 
     void syncPlayerKinematics(const PlayerKinematics& kin, double nowSeconds);
     void syncInventoryAmmo(const InventoryAmmoState& inv);
@@ -491,8 +494,7 @@ public:
     bool prepareThirdPersonView(
         const std::string& gunId,
         const glm::mat4& hand,
-        const glm::mat4& projection,
-        const glm::mat4& handBone
+        const glm::mat4& projection
     );
     void clearThirdPersonView();
 
@@ -525,6 +527,7 @@ public:
     [[nodiscard]] std::string thirdPersonAnimForGun(const std::string& gunIdStr) const;
     void uploadBuiltinUiImages();
     void triggerMelee();
+    void toggleWeaponSling();
     void setCrawl(bool crawling);
     void setHudVisible(bool visible);
     void setHoldOnlyHud(bool holdOnly);
@@ -568,7 +571,7 @@ public:
     static std::string stripFormattingCodes(std::string_view input);
 
 private:
-    void equipLocked(const pack::ResourceId& id, double nowSeconds);
+    void equipLocked(const pack::ResourceId& id, double nowSeconds, std::string heldKey = {});
     void fireOneShotLocked(double nowSeconds);
     void startBoltLocked(double nowSeconds);
     void syncAnimCtxLocked(double nowSeconds);
@@ -584,7 +587,7 @@ private:
     std::string ensureAttachmentIconImageLocked(const pack::ResourceId& attId);
     void ensureRefitIconsUploadedLocked();
     void saveCurrentMagStateLocked();
-    void consumeSurvivalReserveLocked(int count);
+
     [[nodiscard]] bool hasUnlimitedReserveLocked() const;
     void ensureModelAssetLocked(const pack::ResourceId& displayId, const pack::GunDisplay* display);
     void rebuildCompatibleAttachmentsLocked();
@@ -613,7 +616,6 @@ private:
     ImageSink mImageSink;
     SoundSink mSoundSink;
     RecoilSink mRecoilSink;
-    CommandSink mCommandSink;
 
     pack::GunPackRegistry mRegistry;
     PackStats mStats;
@@ -646,6 +648,7 @@ private:
     bool mSemiLatched = false;
     int mBurstRemaining = 0;
     double mNextShotTime = 0.0;
+    double mTapShotUntil = -1.0;
     double mLastShotTime = -10.0;
     int mShotsFired = 0;
 
@@ -656,6 +659,8 @@ private:
     bool mAimToggleMode = true;
     bool mAiming = false;
     bool mWalkCapArmed = false;
+    int mSentStance = -1;
+    double mNextStanceSync = 0.0;
     float mAimProgress = 0.0f;
 
     bool mReloading = false;
@@ -714,7 +719,6 @@ private:
     std::string mThirdPersonGunId;
     glm::mat4 mThirdPersonHand{1.0f};
     glm::mat4 mThirdPersonProjection{1.0f};
-    glm::mat4 mThirdPersonHandBone{1.0f};
     double mThirdPersonViewTime = -1.0;
     bool mIsCreative = false;
     bool mGameTypeKnown = false;
@@ -722,6 +726,7 @@ private:
     double mLastMoveTrigTime = -1.0;
 
     InventoryAmmoState mInvAmmo;
+    double mLastMagazineWrite = -10.0;
     int mPendingConsumeTotal = 0;
     int mPendingConsumeSlot = -1;
     int mPendingConsumeSlotCount = 0;
@@ -761,6 +766,8 @@ private:
     bool mAdsLowSensEnabled = true;
 
     struct EffectiveStats {
+        pack::MoveSpeed movement{};
+        float weightFactor = 1.f;
         float damage = 6.0f;
         float speed = 120.0f;
         int rpm = 600;
@@ -791,6 +798,16 @@ private:
     };
 
     std::filesystem::path mLoadoutPath;
+    std::string mHeldInstanceKey;
+    std::string mHeldTypeId;
+    std::string mHeldScriptInstance;
+    int mHeldScriptSlot = -1;
+    bool queueGunActionLocked(std::string_view name, nlohmann::json args);
+    std::string itemStateKeyLocked() const;
+    bool requestHeldAttachmentLocked(size_t slot, std::string_view id);
+    glm::vec3 mMuzzleOrigin{0.17f, -0.13f, -0.6f};
+    double mMuzzleSampleTime = -1.0;
+    uint64_t mMuzzleSampleEpoch = 0;
     gun::AttachmentTagTable mAttTags;
     std::unordered_map<std::string, gun::InstalledAttachments> mGunLoadouts;
     gun::InstalledAttachments mActiveInstalled{};
@@ -839,7 +856,6 @@ private:
 
     AndroidTaczConfig mConfig{};
     bool mConfigSyncPending = true;
-    int mConfigSyncBurstLeft = 3;
     double mLastCfgSyncTime = -10.0;
     std::unordered_map<std::string, int> mOwnedAttachments;
     std::unordered_map<std::string, int> mInvItemCounts;

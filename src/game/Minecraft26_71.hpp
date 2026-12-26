@@ -67,22 +67,10 @@ inline constexpr AnchorSpec kLocalPlayerApplyTurnDelta{
     {0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff},
 };
 
-inline constexpr AnchorSpec kClientInstanceGetPacketSender{
-    "ClientInstance::getPacketSender", 0x90ec4e4, 0x0,
-    {0xf940f000, 0xd65f03c0, 0xf940d800, 0xf9400008, 0xf940f101, 0xd61f0020, 0xf940d800, 0xf9400008},
-    {0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff},
-};
-
 inline constexpr AnchorSpec kLoopbackPacketSenderSendToServer{
     "LoopbackPacketSender::sendToServer", 0xc3c34c4, 0x24,
     {0x39406008, 0x39004028, 0xb9402808, 0x34000008, 0x90000008, 0x52981bc9, 0xf940f508, 0x72bbd5a9},
     {0xffffffff, 0xffffffff, 0xffffffff, 0xff00001f, 0x9f00001f, 0xffffffff, 0xffffffff, 0xffffffff},
-};
-
-inline constexpr AnchorSpec kMinecraftPacketsCreatePacket{
-    "MinecraftPackets::createPacket", 0xc369670, 0x20,
-    {0xd61f0160, 0xa9007d1f, 0xd65f03c0, 0xaa0803e0, 0x14000000, 0xaa0803e0, 0x14000000, 0xaa0803e0},
-    {0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xfc000000, 0xffffffff, 0xfc000000, 0xffffffff},
 };
 
 inline constexpr AnchorSpec kInGamePlayScreenRenderLevelPrep{
@@ -127,15 +115,9 @@ inline constexpr AnchorSpec kClientSkinUpdateSkin{
     {0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff},
 };
 
-inline constexpr AnchorSpec kSnhHandleCmdReq{
-    "ServerNetworkHandler::handle(CommandRequestPacket)", 0xc5ca3b8, 0x24,
-    {0xf94016e8, 0x9100c040, 0xaa0103f4, 0xf90007e8, 0x910003e8, 0x39404043, 0x910222c2, 0x94000000},
-    {0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xfc000000},
-};
-
-inline constexpr AnchorSpec kScriptEventExec{
-    "ScriptEventCommand::execute", 0xec667fc, 0x48,
-    {0xaa1703f5, 0xaa0003f6, 0x52800502, 0x38420ea8, 0x2a1f03e3, 0xa940a6aa, 0xaa1f03e4, 0xd341fd0b},
+inline constexpr AnchorSpec kQuickJsEval{
+    "JS_Eval", 0x7b10220, 0,
+    {0x2a0403e6, 0xaa0203e4, 0x52800069, 0xa9580808, 0xaa0303e5, 0x6a26013f, 0xaa0103e3, 0x540000c1},
     {0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff},
 };
 
@@ -181,8 +163,30 @@ inline constexpr AnchorSpec kInventoryGetItem{
     {0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xff00001f, 0xffffffff, 0xffffffff, 0xffffffff},
 };
 
+inline constexpr AnchorSpec kHudCursorRender{
+    "HudCursorRenderer::render", 0x8d65d4c, 0x1c,
+    {0x910043fd, 0xd11243ff, 0xd53bd05c, 0xaa0003f4, 0x91004000, 0xf9401788, 0xaa0303f6, 0xaa0203f3},
+    {0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff},
+};
+
+inline constexpr uintptr_t kPlayerAuthInputVtableRva = 0x13d083a0;
+inline constexpr AnchorSpec kPlayerAuthInputPacketCtor{
+    "PlayerAuthInputPacket::PlayerAuthInputPacket", 0xd250054, 0x18,
+    {0x52800068, 0xfd000400, 0x6f00e400, 0xb900a008, 0x92800008, 0xf9006c08, 0x528000a8, 0xa901fc1f},
+    {0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff},
+};
+
+inline constexpr AnchorSpec kGameActivityOnTouchEventNative{
+    "GameActivity::onTouchEventNative", 0x74b7be0, 0x0,
+    {0xa9be7bfd, 0xa9014ff4, 0x910003fd, 0xb4000002, 0xf9405c48, 0xaa0203f3, 0xb4000008, 0xb94063a8},
+    {0xffffffff, 0xffffffff, 0xffffffff, 0xff00001f, 0xffffffff, 0xffffffff, 0xff00001f, 0xffffffff},
+};
+
 inline constexpr AnchorSpec kDiagnosticAnchors[] = {
     kScreenViewRender,
+    kHudCursorRender,
+    kGameActivityOnTouchEventNative,
+    kPlayerAuthInputPacketCtor,
     kItemRendererRenderGuiItemNew,
     kClientInstanceGetLocalPlayer,
     kClientIsShowingMenu,
@@ -190,9 +194,7 @@ inline constexpr AnchorSpec kDiagnosticAnchors[] = {
     kItemStackBaseGetRawNameId,
     kLevelRendererPlayerGetFov,
     kLocalPlayerApplyTurnDelta,
-    kClientInstanceGetPacketSender,
     kLoopbackPacketSenderSendToServer,
-    kMinecraftPacketsCreatePacket,
     kInGamePlayScreenRenderLevelPrep,
     kInGamePlayScreenRender,
     kLevelRendererPlayerSetupCamera,
@@ -200,8 +202,7 @@ inline constexpr AnchorSpec kDiagnosticAnchors[] = {
     kActorApplyToPose,
     kItemInHandRenderItem,
     kClientSkinUpdateSkin,
-    kSnhHandleCmdReq,
-    kScriptEventExec,
+    kQuickJsEval,
     kTickPlayerBbox,
     kPlayerGetGameType,
     kUiDrawImage,

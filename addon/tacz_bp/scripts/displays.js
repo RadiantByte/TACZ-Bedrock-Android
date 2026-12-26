@@ -412,6 +412,9 @@ world.afterEvents.blockExplode.subscribe(({block, explodedBlockPermutation}) => 
 });
 function restoreDisplay(entity) {
     if (!entity.isValid) return;
+    if (entity.typeId === itemId && entity.getProperty("tacz:portable") > 0) {
+        return;
+    }
     const tag = entity.getDynamicProperty(ownerProperty);
     if (typeof tag !== "string") {
         entity.remove();
@@ -435,7 +438,10 @@ function restoreDisplay(entity) {
 
 world.afterEvents.entityLoad.subscribe(({entity}) => {
     if (entity.typeId === itemId || entity.typeId === statueRenderId) {
-        try { restoreDisplay(entity); } catch {}
+        try {
+            if (entity.typeId === itemId && entity.getProperty("tacz:portable") > 0) entity.remove();
+            else restoreDisplay(entity);
+        } catch {}
     }
 });
 

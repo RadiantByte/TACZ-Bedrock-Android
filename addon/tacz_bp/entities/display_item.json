@@ -51,6 +51,51 @@
           "type": "bool",
           "default": false,
           "client_sync": true
+        },
+        "tacz:portable": {
+          "type": "int",
+          "range": [
+            0,
+            2
+          ],
+          "default": 0,
+          "client_sync": true
+        },
+        "tacz:sling_x": {
+          "type": "float",
+          "range": [
+            -360.0,
+            360.0
+          ],
+          "default": -180.0,
+          "client_sync": true
+        },
+        "tacz:sling_y": {
+          "type": "float",
+          "range": [
+            -360.0,
+            360.0
+          ],
+          "default": 0.0,
+          "client_sync": true
+        },
+        "tacz:sling_z": {
+          "type": "float",
+          "range": [
+            -360.0,
+            360.0
+          ],
+          "default": 120.0,
+          "client_sync": true
+        },
+        "tacz:sling_scale": {
+          "type": "float",
+          "range": [
+            0.0,
+            4.0
+          ],
+          "default": 0.6,
+          "client_sync": true
         }
       }
     },

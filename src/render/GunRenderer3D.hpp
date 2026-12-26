@@ -104,7 +104,6 @@ struct RenderFrame3D {
     bool thirdPerson = false;
     glm::mat4 thirdPersonHand{1.0f};
     glm::mat4 thirdPersonProjection{1.0f};
-    glm::mat4 thirdPersonHandBone{1.0f};
     uint64_t gunSessionEpoch = 0;
     int64_t nowMs = 0;
     std::shared_ptr<const GunModelAsset> asset;
@@ -136,18 +135,21 @@ struct RenderFrame3D {
     int scopeViewIndex = 1;
     float activeZoomModelFov = 55.0f;
     float activeZoom = 1.2f;
+    float worldFov = 70.0f;
     float idleScopeHeightAdjust = 0.0f;
     model::ViewTurnFrame viewTurn{};
     std::vector<model::shell::Request> newShells;
 
+    glm::vec3 cameraPosition{0.f};
+    float cameraPitch = 0.f, cameraYaw = 0.f;
     struct TracerRequest {
         glm::vec3 color{1.0f, 0.91f, 0.74f};
-        float speed = 120.0f;
-        float gravity = 0.08f;
-        float spreadX = 0.0f;
-        float spreadY = 0.0f;
+        glm::vec3 origin{0.f};
+        glm::vec3 velocity{0.f};
+        float gravity = 0.f, friction = 0.f;
+        int lifeTicks = 1;
+        int64_t startMs = 0;
         float size = 1.0f;
-        bool sightAligned = false;
     };
     std::vector<TracerRequest> newTracers;
 };
@@ -182,7 +184,9 @@ public:
     GunRenderer3D(const GunRenderer3D&) = delete;
     GunRenderer3D& operator=(const GunRenderer3D&) = delete;
 
-    bool installHook(SnapshotFn provider);
+    using MuzzleFn = std::function<void(uint64_t, glm::vec3)>;
+    bool installHook(SnapshotFn provider, MuzzleFn muzzle);
+    static void markWorldPass();
     void removeHook();
 
     void setEnabled(bool enabled);

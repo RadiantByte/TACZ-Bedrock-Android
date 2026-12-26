@@ -25,7 +25,10 @@ TaCZ Bedrock Android brings **Timeless and Classics Guns: Zero (TaCZ)** from Min
 ## Features
 
 - Up to 70 guns with 3D models, animations, and sound effects.
-- Gun attachments and ammunition.
+- Per-gun attachments and an ammo caliber indicator.
+- Third-person hold, aim, fire, sprint, melee and reload animations, offhand carry, and 3D models for dropped guns.
+- Two Creative Ammo Boxes. Choose one caliber on the standard box or carry the all-caliber box.
+- Java TaCZ gun pack import through the MCAddon builder.
 - Standing shooting targets and minecart targets.
 - Pegboards and display cases for guns, attachments, and ammo.
 - Group locking for connected display cases.
@@ -71,6 +74,12 @@ Keep one edition installed at a time. Remove the existing TaCZ behavior and reso
 > [!WARNING]
 > Back up your world before switching editions. Use Heavy for worlds that already contain guns from the full catalog.
 
+## Controls
+
+Place a gun in your offhand to wear it. Long guns sit diagonally across your back and most pistols sit at your right hip. In **TACZ Controls**, use **Equip or stow sling** to move the selected gun into an empty offhand or return a slung gun to your inventory.
+
+TaCZ routes its touch buttons through Minecraft's Android input handler, so you can keep using vanilla movement and action buttons while firing or aiming.
+
 ## Pegboards and Display Cases
 
 | Action | Interaction |
@@ -106,6 +115,16 @@ xmake -r -y
 ```
 
 Replace `/path/to/android-ndk-r28c` with your NDK installation path. Configuration downloads the pinned dependencies. The build writes the LeviPack and all three MCAddon editions to `dist/`.
+
+### Add Java Gun Packs
+
+Build an MCAddon from a Java TaCZ ZIP or a folder containing `gunpack.meta.json`.
+
+```sh
+python3 scripts/package.py --edition Heavy --gunpack /path/to/gunpack.zip
+```
+
+Repeat `--gunpack` for additional packs. Import the resulting MCAddon and use the matching LeviPack. The builder registers the extra Bedrock items and derives their server-side firing data from the Java pack. Pack items with a Bedrock geometry model also get third-person and dropped-item visuals. Java dependencies and Forge-only gameplay extensions are outside the importer.
 
 ## Support and Bug Reports
 

@@ -2438,6 +2438,13 @@ void HudOverlay::render(const HudSnapshot& snap, bool force, bool allowDraw) {
     cmds.push_back(makeImage(mx + 1.2f, my + 1.2f, modeSz, modeSz, modeImg, 0x90000000u));
     cmds.push_back(makeImage(mx, my, modeSz, modeSz, modeImg, 0xFFFFFFFFu));
 
+    if (!snap.ammoName.empty()) {
+        std::string caliber = snap.ammoName;
+        if (utf8CodepointCount(caliber) > 18) caliber = caliber.substr(0, utf8ByteLenForCodepoints(caliber, 17)) + "…";
+        pushShadowText(cmds, toX(hudGuiW - 2.f), toY(hudGuiH - 1.8f), caliber, 6.8f * gs,
+                       0xFFE5E9EFu, 1.f, std::max(1.f, gs * 0.45f));
+    }
+
     scaleCmdAlpha(cmds, ammoCmdStart, snap.ammoHudOpacity);
 
     model::hud::CrosshairState cs{};

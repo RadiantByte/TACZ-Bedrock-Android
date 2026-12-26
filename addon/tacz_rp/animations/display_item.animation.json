@@ -7,16 +7,21 @@
         "world_facing": {
           "position": [
             0,
-            "q.property('tacz:statue_mount') ? math.sin(q.life_time * 114.59156) * 0.8 : 0.0",
+            "q.property('tacz:portable') == 1 ? 4.8 + math.sin(q.life_time * 114.59156) * 1.2 : (q.property('tacz:statue_mount') ? math.sin(q.life_time * 114.59156) * 0.8 : 0.0)",
             0
           ],
-          "scale": "q.property('tacz:statue_mount') ? 0.85 : (q.property('tacz:case_mount') ? 0.68 : 0.5)"
+          "scale": "q.property('tacz:portable') == 1 ? 1.0 : (q.property('tacz:portable') == 2 ? q.property('tacz:sling_scale') : (q.property('tacz:statue_mount') ? 0.85 : (q.property('tacz:case_mount') ? 0.68 : 0.5)))",
+          "rotation": [
+            0,
+            "q.property('tacz:portable') == 1 ? math.mod(q.life_time * 57.29578, 360.0) : 0.0",
+            0
+          ]
         },
         "turn": {
           "rotation": [
-            0,
-            0,
-            "q.property('tacz:statue_mount') ? 0.0 : q.property('tacz:rotation') * 45.0"
+            "q.property('tacz:portable') == 2 ? q.property('tacz:sling_x') : 0.0",
+            "q.property('tacz:portable') == 2 ? q.property('tacz:sling_y') : 0.0",
+            "q.property('tacz:portable') == 2 ? q.property('tacz:sling_z') : (q.property('tacz:statue_mount') ? 0.0 : q.property('tacz:rotation') * 45.0)"
           ]
         },
         "mount": {

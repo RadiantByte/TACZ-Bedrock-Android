@@ -315,7 +315,7 @@
         ]
       },
       "render_controllers": [
-        "controller.render.tacz.display_item"
+        {"controller.render.tacz.display_item":"q.property('tacz:portable') != 2 || q.distance_from_camera > 0.85"}
       ]
     }
   }

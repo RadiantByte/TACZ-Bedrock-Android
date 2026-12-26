@@ -219,28 +219,39 @@ std::string GunPackRegistry::packDisplayName(ResourceId const& id,std::string co
 }
 
 void GunPackRegistry::loadFolder(fs::path const& folder, LogFn const& info, LogFn const& warn) {
+    loadFolders({folder}, info, warn);
+}
+
+void GunPackRegistry::loadFolders(std::vector<fs::path> const& folders, LogFn const& info, LogFn const& warn) {
     std::vector<std::unique_ptr<PackSource>> packs;
-    std::error_code                          ec;
-    if (!fs::is_directory(folder, ec)) {
-        fs::create_directories(folder, ec);
-        if (ec) warn("Failed to create gun pack directory " + toUtf8(folder) + ": " + ec.message());
-    }
-    info("Start scanning for gun packs in " + toUtf8(folder));
-    std::vector<fs::path> entries;
-    for (fs::directory_iterator it(folder, ec), end; !ec && it != end; it.increment(ec)) entries.push_back(it->path());
-    // Match Files.newDirectoryStream: preserve the filesystem enumeration order.
-    // Sorting files inside one pack is separate and does not set pack priority.
-    for (auto const& entry : entries) {
-        if (fs::is_directory(entry, ec)) {
-            if (fs::is_regular_file(entry / "gunpack.meta.json", ec)) packs.push_back(openFolderPack(entry));
-        } else if (fs::is_regular_file(entry, ec)) {
-            auto ext = entry.extension().string();
-            std::ranges::transform(ext, ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-            if (ext == ".zip") {
-                if (auto zip = openZipPack(entry)) {
-                    if (zip->contains("gunpack.meta.json")) packs.push_back(std::move(zip));
-                } else {
-                    warn("Failed to open zip gun pack " + toUtf8(entry.filename()));
+    std::set<fs::path> loaded;
+    for (const auto& folder : folders) {
+        std::error_code ec;
+        if (!fs::is_directory(folder, ec)) continue;
+        info("Start scanning for gun packs in " + toUtf8(folder));
+        std::vector<fs::path> entries;
+        for (fs::directory_iterator it(folder, ec), end; !ec && it != end; it.increment(ec)) entries.push_back(it->path());
+        std::sort(entries.begin(), entries.end(), [](const auto& a, const auto& b) {
+            const bool baseA = a.filename() == "tacz_default_gun.zip";
+            const bool baseB = b.filename() == "tacz_default_gun.zip";
+            if (baseA != baseB) return baseA;
+            return a.filename() < b.filename();
+        });
+        for (auto const& entry : entries) {
+            const auto canonical = fs::weakly_canonical(entry, ec);
+            if (ec) { ec.clear(); continue; }
+            if (!loaded.insert(canonical).second) continue;
+            if (fs::is_directory(entry, ec)) {
+                if (fs::is_regular_file(entry / "gunpack.meta.json", ec)) packs.push_back(openFolderPack(entry));
+            } else if (fs::is_regular_file(entry, ec)) {
+                auto ext = entry.extension().string();
+                std::ranges::transform(ext, ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+                if (ext == ".zip") {
+                    if (auto zip = openZipPack(entry)) {
+                        if (zip->contains("gunpack.meta.json")) packs.push_back(std::move(zip));
+                    } else {
+                        warn("Failed to open zip gun pack " + toUtf8(entry.filename()));
+                    }
                 }
             }
         }

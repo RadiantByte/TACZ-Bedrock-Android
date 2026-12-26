@@ -43,6 +43,7 @@ namespace {
 constexpr const char* kTag = "TaCZ-3D";
 
 std::atomic<bool> gThermalViewActive{false};
+std::atomic<bool> gWorldPass{false};
 
 constexpr const char* kLaserVertSrc = R"GLSL(#version 300 es
 precision highp float;
@@ -323,6 +324,7 @@ uniform float u_aspect;
 uniform vec2 u_texel;
 uniform vec2 u_vignette;
 uniform vec4 u_heat[24];
+uniform float u_thermalTanHalf;
 uniform int u_heatCount;
 
 out vec4 fragColor;
@@ -426,16 +428,22 @@ void main() {
 
 
         if (u_heatCount > 0) {
-            const float kTanHalf = 0.7002;
+            float kTanHalf = u_thermalTanHalf;
             vec2 tang = vec2((uv.x * 2.0 - 1.0) * kTanHalf * u_aspect,
                              (uv.y * 2.0 - 1.0) * kTanHalf);
             float blob = 0.0;
             for (int i = 0; i < u_heatCount && i < 24; ++i) {
                 vec2 he = max(u_heat[i].zw, vec2(1e-4));
-                vec2 d = abs(tang - u_heat[i].xy) - he;
-                float sd = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
-                float feather = max(he.y * 0.35, 0.012);
-                float inside = 1.0 - smoothstep(0.0, feather, sd);
+                vec2 q = (tang - u_heat[i].xy) / he;
+                if (abs(q.x) > 1.12 || abs(q.y) > 1.12) continue;
+                float d = length(q);
+                if (he.y > he.x * 1.55) {
+                    float torso = length((q - vec2(0.0, -0.15)) / vec2(0.94, 0.78));
+                    float head = length((q - vec2(0.0, 0.68)) / vec2(0.51, 0.31));
+                    d = min(torso, head);
+                }
+                float inside = (1.0 - smoothstep(0.78, 1.05, d)) * (0.62 + 0.38 * edge);
+
                 if (inside <= 0.0) continue;
                 blob = max(blob, inside);
             }
@@ -916,6 +924,7 @@ glm::mat4 proceduralMeleeTransform(float p) {
 
 struct GunRenderer3D::Impl {
     SnapshotFn snapshotFn;
+    MuzzleFn muzzleFn;
     std::mutex frameMutex;
     std::atomic<bool> hookInstalled{false};
     std::atomic<bool> preUiHookInstalled{false};
@@ -970,6 +979,7 @@ struct GunRenderer3D::Impl {
     GLuint scopeMaskProg = 0;
     GLint uScopeMaskMvp = -1;
 
+    GLint uSvTanHalf = -1;
     GLint uSvHeatCount = -1;
     GLint uSvHeat[24] = {};
 
@@ -980,6 +990,7 @@ struct GunRenderer3D::Impl {
 
     GLuint scopeBgFbo = 0, scopeBgTex = 0;
     int scopeBgW = 0, scopeBgH = 0;
+    bool scopeFullSize = false;
 
     GLuint playerSkinTex = 0;
 
@@ -1029,17 +1040,26 @@ struct GunRenderer3D::Impl {
     uint64_t opticFrameAssetKey = 0;
     model::BoneFrame shellFrame;
     model::shell::Queue shellQueue;
-    struct ActiveTracer {
-        glm::vec3 startMuzzle{0.0f};
-        glm::vec3 dir{0.0f, 0.0f, -1.0f};
-        glm::vec3 color{1.0f, 0.91f, 0.74f};
-        float speed = 120.0f;
-        float gravity = 0.08f;
-        float size = 1.0f;
-        float ageSec = 0.0f;
-        float maxAgeSec = 0.55f;
-        float dist = 0.0f;
+    struct ActiveTracer : RenderFrame3D::TracerRequest {
+        glm::vec3 muzzleOffset{0.f};
+        glm::vec3 pos{0.f}, previous{0.f};
+        int tick = 0;
+
+        void advance(int target) {
+            while (tick < target) {
+                previous = pos;
+                pos += velocity;
+                velocity *= 1.f - friction;
+                velocity.y -= gravity;
+                ++tick;
+            }
+        }
+        glm::vec3 sample(float t) const {
+            const float fraction = t - static_cast<float>(tick);
+            return fraction < 0.f ? glm::mix(previous, pos, 1.f + fraction) : pos + velocity * fraction;
+        }
     };
+    uint64_t tracerEpoch = 0;
     std::vector<ActiveTracer> activeTracers;
     model::ScopeViewSwitcher scopeViewSwitcher;
     uint64_t lastScopeAttKey = 0;
@@ -1170,6 +1190,7 @@ struct GunRenderer3D::Impl {
             uSvTexel = glGetUniformLocation(scopeVisionProg, "u_texel");
             uSvVignette = glGetUniformLocation(scopeVisionProg, "u_vignette");
             uSvHeatCount = glGetUniformLocation(scopeVisionProg, "u_heatCount");
+            uSvTanHalf = glGetUniformLocation(scopeVisionProg, "u_thermalTanHalf");
             for (int hi = 0; hi < 24; ++hi) {
                 char heatName[24];
                 snprintf(heatName, sizeof(heatName), "u_heat[%d]", hi);
@@ -1640,6 +1661,7 @@ void main() {
         glGetIntegerv(GL_CURRENT_PROGRAM, &sceneProg);
         if (!sceneProg || sceneProg == sceneStartProgram) return;
 
+        if (!gWorldPass.load(std::memory_order_acquire)) return;
         bholes::drawPreUi();
 
         if (renderIntoTarget(ctx, curFbo, w, h)) {
@@ -1651,6 +1673,7 @@ void main() {
     void onSwapBuffers(EGLDisplay dpy, EGLSurface surface) {
         std::unique_lock frameLock(frameMutex, std::try_to_lock);
         if (!frameLock.owns_lock()) return;
+        const bool worldPass = gWorldPass.exchange(false, std::memory_order_acq_rel);
         const bool alreadyDrew = drewThisFrame;
 
         if (surface == trackedSurface || trackedSurface == EGL_NO_SURFACE) {
@@ -1658,6 +1681,7 @@ void main() {
             drewThisFrame = false;
             worldFbo = -1;
         }
+        if (!worldPass) { gThermalViewActive.store(false, std::memory_order_relaxed); return; }
         if (alreadyDrew) return;
 
         if (!enabled.load(std::memory_order_relaxed)) return;
@@ -1808,7 +1832,9 @@ void main() {
         return glGetError() == GL_NO_ERROR;
     }
 
-    bool captureScopeColor(GLint targetFbo, int width, int height) {
+    bool captureScopeColor(GLint targetFbo, int sourceW, int sourceH, bool fullSize = false) {
+        const int width = fullSize ? sourceW : (sourceW + 1) / 2;
+        const int height = fullSize ? sourceH : (sourceH + 1) / 2;
         if (!scopeBgFbo || scopeBgW != width || scopeBgH != height) {
             if (scopeBgFbo) glDeleteFramebuffers(1, &scopeBgFbo);
             if (scopeBgTex) glDeleteTextures(1, &scopeBgTex);
@@ -1838,8 +1864,13 @@ void main() {
         drainGlErrors();
         glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(targetFbo));
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, scopeBgFbo);
-        glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+        glBlitFramebuffer(0, 0, sourceW, sourceH, 0, 0, width, height, GL_COLOR_BUFFER_BIT,
+                          fullSize ? GL_NEAREST : GL_LINEAR);
         if (glGetError() == GL_NO_ERROR) return true;
+        if (!fullSize) {
+            scopeFullSize = true;
+            return captureScopeColor(targetFbo, sourceW, sourceH, true);
+        }
 
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, scopeBgTex);
@@ -2046,6 +2077,17 @@ void main() {
             proj = frame.thirdPersonProjection;
         }
 
+        glm::mat4 muzzle{1.0f};
+        muzzle[3] = glm::vec4(0.17f, -0.13f, -0.6f, 1.0f);
+        const bool hasMuzzle = asset.muzzleBone >= 0 && static_cast<size_t>(asset.muzzleBone) < boneFrame.world.size();
+        if (hasMuzzle) {
+            muzzle = baseModelView * boneFrame.world[static_cast<size_t>(asset.muzzleBone)];
+            muzzle = glm::translate(muzzle, glm::vec3(0.0f, 0.0f, -frame.muzzleFlashOffset / 16.0f));
+        }
+        if (!frame.thirdPerson && !refitActive && muzzleFn) {
+            muzzleFn(frame.gunSessionEpoch, glm::vec3(muzzle[3]));
+        }
+
         const bool flashVisible = frame.showMuzzleFlash && frame.muzzleAgeMs <= 55.0f && frame.muzzleFlashScaleMul > 0.01f;
         const float flashGlow = flashVisible
             ? std::clamp(1.0f - frame.muzzleAgeMs / 55.0f, 0.0f, 1.0f) * 0.75f * std::min(frame.muzzleFlashScaleMul, 1.2f)
@@ -2106,7 +2148,7 @@ void main() {
                 ? overrides[modeOverride]
                 : static_cast<int>(scopeAsset->scopeLens.visionMode);
         }
-        const bool scopeBgValid = visionMode != 0 && captureScopeColor(targetFbo, surfW, surfH);
+        const bool scopeBgValid = visionMode != 0 && captureScopeColor(targetFbo, surfW, surfH, scopeFullSize);
         const float dynLightStrength = (dynamicLight && envLightValid) ? 1.0f : 0.0f;
         const float minAmbientFloor = refitActive ? 0.62f : 0.13f;
 
@@ -2604,114 +2646,95 @@ void main() {
         }
 
         {
-            glm::vec3 liveMuzzle(0.08f, -0.06f, -0.62f);
-            if (asset.muzzleBone >= 0 && static_cast<size_t>(asset.muzzleBone) < boneFrame.world.size()) {
-                glm::mat4 mw = baseModelView * boneFrame.world[static_cast<size_t>(asset.muzzleBone)];
-                if (std::fabs(frame.muzzleFlashOffset) > 1e-4f) {
-                    mw = glm::translate(mw, glm::vec3(0.0f, 0.0f, -frame.muzzleFlashOffset));
-                }
-                liveMuzzle = glm::vec3(mw[3]);
+            if (frame.thirdPerson || tracerEpoch != frame.gunSessionEpoch) {
+                activeTracers.clear();
+                tracerEpoch = frame.gunSessionEpoch;
             }
-            for (const auto& req : frame.newTracers) {
-                if (activeTracers.size() >= 48) {
-                    activeTracers.erase(activeTracers.begin());
+            if (!frame.newTracers.empty() || !activeTracers.empty()) {
+                const float pitch = glm::radians(frame.cameraPitch), yaw = glm::radians(frame.cameraYaw);
+                const glm::vec3 right{-std::cos(yaw), 0.f, -std::sin(yaw)};
+                const glm::vec3 up{-std::sin(yaw)*std::sin(pitch), std::cos(pitch), std::cos(yaw)*std::sin(pitch)};
+                const glm::mat3 cameraToWorld{right, up, glm::cross(right, up)};
+                const auto worldToCamera = glm::transpose(cameraToWorld);
+                const float worldFov = std::clamp(frame.worldFov, 6.f, 140.f);
+                const glm::mat4 tracerProj = glm::perspective(glm::radians(worldFov), aspect, 0.006f, 32768.f);
+                for (const auto& req : frame.newTracers) {
+                    if (activeTracers.size() >= 48) activeTracers.erase(activeTracers.begin());
+                    ActiveTracer tr;
+                    static_cast<RenderFrame3D::TracerRequest&>(tr) = req;
+                    tr.muzzleOffset = cameraToWorld * gun::tracer::viewOffset(glm::vec3(muzzle[3]), fov, worldFov);
+                    activeTracers.push_back(tr);
                 }
-                ActiveTracer tr;
-                tr.startMuzzle = req.sightAligned ? glm::vec3(0.0f, 0.0f, liveMuzzle.z) : liveMuzzle;
-                tr.dir = glm::normalize(glm::vec3(req.spreadX, req.spreadY, -1.0f));
-                tr.color = glm::clamp(req.color, glm::vec3(0.05f), glm::vec3(1.0f));
-                tr.speed = std::clamp(req.speed, 28.0f, 380.0f);
-                tr.gravity = std::clamp(req.gravity, 0.0f, 1.8f);
-                tr.size = std::clamp(req.size, 0.5f, 2.2f);
-                tr.ageSec = 0.0f;
-                tr.dist = 0.85f;
-                tr.maxAgeSec = std::clamp(112.0f / tr.speed, 0.22f, 0.72f);
-                activeTracers.push_back(tr);
-            }
-            const float fdt = static_cast<float>(dt);
-            if (fdt > 0.0f && !activeTracers.empty()) {
-                for (auto& tr : activeTracers) {
-                    tr.ageSec += fdt;
-                    tr.dist += tr.speed * fdt;
-                }
-                activeTracers.erase(
-                    std::remove_if(activeTracers.begin(), activeTracers.end(), [](const ActiveTracer& tr) {
-                        return tr.ageSec >= tr.maxAgeSec || tr.dist > 118.0f;
-                    }),
-                    activeTracers.end()
-                );
-            }
-            if (!activeTracers.empty() && laserProg && laserVao && laserIndexCount > 0) {
-                glUseProgram(laserProg);
-                glBindVertexArray(laserVao);
-                glEnable(GL_BLEND);
-                glBlendFuncSeparate(GL_ONE, GL_ONE, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-                glDepthMask(GL_FALSE);
-                for (const auto& tr : activeTracers) {
-                    const double distD = static_cast<double>(tr.dist);
-                    const double speedPerTick = static_cast<double>(tr.speed) * 0.05;
-                    const int ageTicks = static_cast<int>(tr.ageSec * 20.0f);
-                    auto b = gun::tracer::beam(ageTicks, distD, speedPerTick, true, tr.size, distD + 1.2, true);
-                    if (!b.visible) continue;
+                std::erase_if(activeTracers, [&](const ActiveTracer& tr) {
+                    return frame.nowMs - tr.startMs >= tr.lifeTicks * 50;
+                });
+                if (!activeTracers.empty() && laserProg && laserVao && laserIndexCount > 0) {
+                    glUseProgram(laserProg);
+                    glBindVertexArray(laserVao);
+                    glEnable(GL_BLEND);
+                    glBlendFuncSeparate(GL_ONE, GL_ONE, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+                    glDepthMask(GL_FALSE);
+                    for (auto& tr : activeTracers) {
+                        const float age = std::max(0.f, static_cast<float>(frame.nowMs - tr.startMs) * 0.02f);
+                        tr.advance(static_cast<int>(age));
+                        const auto head = tr.sample(age);
+                        const float distance = glm::length(head);
+                        const float speed = glm::length(tr.velocity);
+                        const auto b = gun::tracer::beam(tr.tick, distance, speed, true, tr.size);
+                        if (!b.visible || speed < 0.0001f) continue;
+                        const auto tail = tr.sample(std::max(0.f, age - static_cast<float>(b.length) / speed));
+                        const auto viewPoint = [&](glm::vec3 point) {
+                            const float weight = static_cast<float>(gun::tracer::offsetReducer(glm::length(point)));
+                            return worldToCamera * ((tr.origin - frame.cameraPosition) + point + tr.muzzleOffset * weight);
+                        };
+                        const auto headPos = viewPoint(head);
+                        const auto tailPos = viewPoint(tail);
+                        if (headPos.z >= -0.01f || tailPos.z >= -0.01f) continue;
 
-                    const float headRed = static_cast<float>(gun::tracer::offsetReducer(distD));
-                    const float dropHead = 0.5f * tr.gravity * 9.8f * tr.ageSec * tr.ageSec * 0.16f;
-                    const glm::vec3 headPos =
-                        tr.dir * tr.dist +
-                        glm::vec3(tr.startMuzzle.x * headRed, tr.startMuzzle.y * headRed - dropHead, tr.startMuzzle.z * headRed);
+                        const glm::vec3 seg = tailPos - headPos;
+                        const float segLen = glm::length(seg);
+                        if (segLen < 0.05f) continue;
 
-                    const float len = std::clamp(static_cast<float>(b.length) * 1.15f, 0.9f, 18.0f);
-                    const float tailDist = std::max(0.25f, tr.dist - len);
-                    const float tailRed = static_cast<float>(gun::tracer::offsetReducer(static_cast<double>(tailDist)));
-                    const float tailAge = std::max(0.0f, tr.ageSec - len / tr.speed);
-                    const float dropTail = 0.5f * tr.gravity * 9.8f * tailAge * tailAge * 0.16f;
-                    const glm::vec3 tailPos =
-                        tr.dir * tailDist +
-                        glm::vec3(tr.startMuzzle.x * tailRed, tr.startMuzzle.y * tailRed - dropTail, tr.startMuzzle.z * tailRed);
+                        const glm::vec3 back = seg / segLen;
+                        const glm::vec3 fwd = -back;
+                        const glm::vec3 upRef = (std::fabs(fwd.y) > 0.95f) ? glm::vec3(1.0f, 0.0f, 0.0f) : glm::vec3(0.0f, 1.0f, 0.0f);
+                        const glm::vec3 right = glm::normalize(glm::cross(upRef, fwd));
+                        const glm::vec3 up = glm::cross(fwd, right);
 
-                    const glm::vec3 seg = tailPos - headPos;
-                    const float segLen = glm::length(seg);
-                    if (segLen < 0.05f) continue;
+                        glm::mat4 orient(1.0f);
+                        orient[0] = glm::vec4(right, 0.0f);
+                        orient[1] = glm::vec4(up, 0.0f);
+                        orient[2] = glm::vec4(fwd, 0.0f);
+                        orient[3] = glm::vec4(headPos, 1.0f);
 
-                    const glm::vec3 back = seg / segLen;
-                    const glm::vec3 fwd = -back;
-                    const glm::vec3 upRef = (std::fabs(fwd.y) > 0.95f) ? glm::vec3(1.0f, 0.0f, 0.0f) : glm::vec3(0.0f, 1.0f, 0.0f);
-                    const glm::vec3 right = glm::normalize(glm::cross(upRef, fwd));
-                    const glm::vec3 up = glm::cross(fwd, right);
+                        const float lifeFade = std::clamp((tr.lifeTicks - age) * 0.5f, 0.f, 1.f);
+                        const float distFade = std::clamp((distance - 0.65f) / 2.2f, 0.25f, 1.0f);
+                        const float alpha = lifeFade * distFade;
+                        const float baseW = std::clamp(static_cast<float>(b.width) * 1.45f, 0.009f, 0.32f);
 
-                    glm::mat4 orient(1.0f);
-                    orient[0] = glm::vec4(right, 0.0f);
-                    orient[1] = glm::vec4(up, 0.0f);
-                    orient[2] = glm::vec4(fwd, 0.0f);
-                    orient[3] = glm::vec4(headPos, 1.0f);
+                        {
+                            const glm::mat4 tMvp = tracerProj * glm::scale(orient, glm::vec3(baseW * 2.1f, baseW * 2.1f, segLen));
+                            glUniformMatrix4fv(uLaserMvp, 1, GL_FALSE, glm::value_ptr(tMvp));
+                            glUniform3f(uLaserColor, tr.color.r, tr.color.g, tr.color.b);
+                            glUniform1f(uLaserStrength, 0.72f * alpha);
+                            glDrawElements(GL_TRIANGLES, laserIndexCount, GL_UNSIGNED_SHORT, nullptr);
+                            draws++;
+                            tris += static_cast<uint32_t>(laserIndexCount / 3);
+                        }
 
-                    const float lifeFade = 1.0f - std::clamp(tr.ageSec / tr.maxAgeSec, 0.0f, 1.0f);
-                    const float distFade = std::clamp((tr.dist - 0.65f) / 2.2f, 0.25f, 1.0f);
-                    const float alpha = lifeFade * distFade;
-                    const float baseW = std::clamp(static_cast<float>(b.width) * 1.45f, 0.009f, 0.14f);
-
-                    {
-                        const glm::mat4 tMvp = proj * glm::scale(orient, glm::vec3(baseW * 2.1f, baseW * 2.1f, segLen));
-                        glUniformMatrix4fv(uLaserMvp, 1, GL_FALSE, glm::value_ptr(tMvp));
-                        glUniform3f(uLaserColor, tr.color.r, tr.color.g, tr.color.b);
-                        glUniform1f(uLaserStrength, 0.72f * alpha);
-                        glDrawElements(GL_TRIANGLES, laserIndexCount, GL_UNSIGNED_SHORT, nullptr);
-                        draws++;
-                        tris += static_cast<uint32_t>(laserIndexCount / 3);
+                        {
+                            const glm::vec3 coreCol = glm::mix(tr.color, glm::vec3(1.0f, 0.98f, 0.92f), 0.55f);
+                            const glm::mat4 cMvp = tracerProj * glm::scale(orient, glm::vec3(baseW * 0.68f, baseW * 0.68f, segLen * 0.92f));
+                            glUniformMatrix4fv(uLaserMvp, 1, GL_FALSE, glm::value_ptr(cMvp));
+                            glUniform3f(uLaserColor, coreCol.r, coreCol.g, coreCol.b);
+                            glUniform1f(uLaserStrength, 1.15f * alpha);
+                            glDrawElements(GL_TRIANGLES, laserIndexCount, GL_UNSIGNED_SHORT, nullptr);
+                            draws++;
+                            tris += static_cast<uint32_t>(laserIndexCount / 3);
+                        }
                     }
-
-                    {
-                        const glm::vec3 coreCol = glm::mix(tr.color, glm::vec3(1.0f, 0.98f, 0.92f), 0.55f);
-                        const glm::mat4 cMvp = proj * glm::scale(orient, glm::vec3(baseW * 0.68f, baseW * 0.68f, segLen * 0.92f));
-                        glUniformMatrix4fv(uLaserMvp, 1, GL_FALSE, glm::value_ptr(cMvp));
-                        glUniform3f(uLaserColor, coreCol.r, coreCol.g, coreCol.b);
-                        glUniform1f(uLaserStrength, 1.15f * alpha);
-                        glDrawElements(GL_TRIANGLES, laserIndexCount, GL_UNSIGNED_SHORT, nullptr);
-                        draws++;
-                        tris += static_cast<uint32_t>(laserIndexCount / 3);
-                    }
+                    glDepthMask(GL_TRUE);
                 }
-                glDepthMask(GL_TRUE);
             }
         }
 
@@ -2722,12 +2745,7 @@ void main() {
                 model::muzzle::scale(asset.muzzleScale, frame.muzzleAgeMs) * frame.muzzleFlashScaleMul
             );
             const float intensity = std::clamp(1.0f - (frame.muzzleAgeMs / 55.0f) * 0.65f, 0.0f, 1.0f);
-            glm::mat4 muzzleWorld = baseModelView * boneFrame.world[static_cast<size_t>(asset.muzzleBone)];
-            if (std::fabs(frame.muzzleFlashOffset) > 1e-4f) {
-                muzzleWorld = glm::translate(muzzleWorld, glm::vec3(0.0f, 0.0f, -frame.muzzleFlashOffset));
-            }
-            const glm::vec3 muzzlePos(muzzleWorld[3]);
-
+            const glm::vec3 muzzlePos(muzzle[3]);
             glm::mat4 fMv(1.0f);
             fMv = glm::translate(fMv, muzzlePos);
             fMv = glm::rotate(fMv, glm::radians(frame.muzzleRotationDeg), glm::vec3(0.0f, 0.0f, 1.0f));
@@ -2823,8 +2841,8 @@ void main() {
                     float heatBlobs[24 * 4];
                     const int nHeat = thermal ? copyHeatBlobs(heatBlobs, 24) : 0;
                     glUniform1i(uSvHeatCount, nHeat);
-                    for (int hi = 0; hi < nHeat; ++hi)
-                        glUniform4fv(uSvHeat[hi], 1, &heatBlobs[hi * 4]);
+                    glUniform1f(uSvTanHalf, std::tan(glm::radians(frame.worldFov) * 0.5f));
+                    if (nHeat > 0) glUniform4fv(uSvHeat[0], nHeat, heatBlobs);
                     gThermalViewActive.store(thermal, std::memory_order_relaxed);
                     glDrawArrays(GL_TRIANGLES, 0, 6);
                     draws++;
@@ -3030,9 +3048,10 @@ GunRenderer3D::~GunRenderer3D() {
     removeHook();
 }
 
-bool GunRenderer3D::installHook(SnapshotFn provider) {
+bool GunRenderer3D::installHook(SnapshotFn provider, MuzzleFn muzzle) {
     std::lock_guard lock(gHookMutex);
     mImpl->snapshotFn = std::move(provider);
+    mImpl->muzzleFn = std::move(muzzle);
     gActiveImpl.store(mImpl.get(), std::memory_order_release);
 
     void* glesLib = dlopen("libGLESv2.so", RTLD_NOLOAD);
@@ -3133,7 +3152,7 @@ void GunRenderer3D::removeHook() {
     }
     mImpl->hookInstalled.store(false, std::memory_order_relaxed);
     mImpl->preUiHookInstalled.store(false, std::memory_order_relaxed);
-    { std::lock_guard frameLock(mImpl->frameMutex); mImpl->snapshotFn = nullptr; }
+    { std::lock_guard frameLock(mImpl->frameMutex); mImpl->snapshotFn = nullptr; mImpl->muzzleFn = nullptr; }
 }
 
 void GunRenderer3D::setEnabled(bool enabled) {
@@ -3172,6 +3191,8 @@ void GunRenderer3D::setThermalModeOverride(int mode) {
     mImpl->thermalModeOverride.store(std::clamp(mode, 0, 5), std::memory_order_relaxed);
 }
 
+void GunRenderer3D::markWorldPass() { gWorldPass.store(true, std::memory_order_release); }
+
 bool GunRenderer3D::thermalViewActive() {
     return gThermalViewActive.load(std::memory_order_relaxed);
 }
@@ -3205,6 +3226,7 @@ void GunRenderer3D::setInMenu(bool inMenu) {
 
 void GunRenderer3D::setInWorld(bool inWorld) {
     mImpl->inWorld.store(inWorld, std::memory_order_relaxed);
+    if (!inWorld) gWorldPass.store(false, std::memory_order_release);
 }
 
 void GunRenderer3D::setFirstPerson(bool firstPerson) {

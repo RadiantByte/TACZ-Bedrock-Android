@@ -1,0 +1,24 @@
+{
+  "format_version": "1.21.80",
+  "minecraft:item": {
+    "description": {
+      "identifier": "tacz:creative_ammo_all",
+      "menu_category": {
+        "category": "equipment"
+      }
+    },
+    "components": {
+      "minecraft:max_stack_size": 1,
+      "minecraft:allow_off_hand": false,
+      "minecraft:icon": {
+        "textures": {
+          "default": "tacz_ammo_box"
+        }
+      },
+      "minecraft:display_name": {
+        "value": "item.tacz:creative_ammo_all.name"
+      },
+      "minecraft:glint": true
+    }
+  }
+}

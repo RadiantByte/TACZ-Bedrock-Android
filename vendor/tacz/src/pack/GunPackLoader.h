@@ -85,6 +85,7 @@ public:
     // Scans `folder` for sub-folders containing gunpack.meta.json, then loads every pack.
     // Problems are reported through `warn` and the offending entry is skipped, like TACZ does.
     void loadFolder(std::filesystem::path const& folder, LogFn const& info, LogFn const& warn);
+    void loadFolders(std::vector<std::filesystem::path> const& folders, LogFn const& info, LogFn const& warn);
 
     // Loads already-opened packs in the supplied delegate order. Precedence is
     // determined by the consumer's retrieval operation, not the pack's name.

@@ -1,0 +1,204 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.tacz.player.hold": {
+      "loop": true,
+      "override_previous_animation": true,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            "q.target_x_rotation - 84.214",
+            "q.target_y_rotation - 17.189",
+            0
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "q.target_x_rotation - 84.214",
+            "q.target_y_rotation + 45.837",
+            0
+          ]
+        }
+      }
+    },
+    "animation.tacz.player.release": {
+      "animation_length": 0.05,
+      "bones": {}
+    },
+    "animation.tacz.player.fire": {
+      "animation_length": 0.16,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              -9,
+              0,
+              1
+            ],
+            "0.08": [
+              -3,
+              0,
+              0
+            ],
+            "0.16": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.0": [
+              -6,
+              0,
+              0
+            ],
+            "0.16": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.tacz.player.reload": {
+      "animation_length": 1.3,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.28": [
+              22,
+              12,
+              12
+            ],
+            "0.95": [
+              18,
+              6,
+              12
+            ],
+            "1.30": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.30": [
+              47,
+              -36,
+              0
+            ],
+            "0.70": [
+              20,
+              -19,
+              0
+            ],
+            "1.30": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.tacz.player.melee": {
+      "animation_length": 0.4,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.12": [
+              -37,
+              15,
+              0
+            ],
+            "0.40": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.tacz.player.aim": {
+      "loop": true,
+      "override_previous_animation": true,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            "q.target_x_rotation - 91.673",
+            "q.target_y_rotation - 20.054",
+            0
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "q.target_x_rotation - 91.673",
+            "q.target_y_rotation + 45.837",
+            0
+          ]
+        }
+      }
+    },
+    "animation.tacz.player.sprint": {
+      "loop": true,
+      "override_previous_animation": true,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            "q.target_x_rotation - 52.214",
+            "q.target_y_rotation - 35.189",
+            0
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "q.target_x_rotation - 62.214",
+            "q.target_y_rotation + 60.837",
+            0
+          ]
+        }
+      }
+    },
+    "animation.tacz.player.minigun": {
+      "loop": true,
+      "override_previous_animation": true,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            -5.73,
+            "q.target_y_rotation - 11.459",
+            0
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            -57.296,
+            "q.target_y_rotation + 40.107",
+            0
+          ]
+        }
+      }
+    }
+  }
+}

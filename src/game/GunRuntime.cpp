@@ -1,5 +1,8 @@
 #include "EngineAnchors.hpp"
 #include "GunRuntime.hpp"
+#include "ScriptBridge.hpp"
+
+#include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <cctype>
@@ -10,6 +13,8 @@
 #include <stb_image.h>
 
 #include "gun/AttachmentRules.h"
+#include "model/Aiming.h"
+#include "pack/AttachmentEffects.h"
 #include "gun/LaserColor.h"
 #include "model/AttachmentRenderState.h"
 #include "model/GeoModel.h"
@@ -32,6 +37,8 @@
 
 namespace tacz::android {
 namespace {
+
+using Json = nlohmann::json;
 
 double monotonicNow() {
     using clock = std::chrono::steady_clock;
@@ -88,6 +95,11 @@ bool hasZipExtension(const std::filesystem::path& p) {
     std::string ext = p.extension().string();
     for (char& c : ext) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     return ext == ".zip";
+}
+
+bool isStockMk23(const pack::GunEntry& gun) {
+    return gun.id.ns == "tacz" && gun.id.path == "hk_mk23" &&
+           gun.data.rpm == 50 && gun.data.burst.count == 1;
 }
 
 bool directoryHasGunPack(const std::filesystem::path& p) {
@@ -209,11 +221,6 @@ void GunRuntime::setRecoilSink(RecoilSink sink) {
     mRecoilSink = std::move(sink);
 }
 
-void GunRuntime::setCommandSink(CommandSink sink) {
-    std::lock_guard lock(mMutex);
-    mCommandSink = std::move(sink);
-}
-
 void GunRuntime::setLoadoutStoragePath(const std::filesystem::path& path) {
     std::lock_guard lock(mMutex);
     mLoadoutPath = path;
@@ -291,6 +298,7 @@ void GunRuntime::setFirstPerson(bool firstPerson) {
     std::lock_guard lock(mMutex);
     if (mFirstPerson == firstPerson) return;
     mFirstPerson = firstPerson;
+    mMuzzleSampleTime = -1.0;
     mThirdPersonViewValid = false;
     if (!mFirstPerson) {
 
@@ -301,22 +309,19 @@ void GunRuntime::setFirstPerson(bool firstPerson) {
 bool GunRuntime::prepareThirdPersonView(
     const std::string& gunId,
     const glm::mat4& hand,
-    const glm::mat4& projection,
-    const glm::mat4& handBone
+    const glm::mat4& projection
 ) {
     std::lock_guard lock(mMutex);
     if (mFirstPerson || !mHoldingGun || !mCurrentGun || !mCurrentModel) return false;
     if (mCurrentGun->id.toString() != gunId) return false;
     for (int c = 0; c < 4; ++c) {
         for (int r = 0; r < 4; ++r) {
-            if (!std::isfinite(hand[c][r]) || !std::isfinite(projection[c][r]) ||
-                !std::isfinite(handBone[c][r])) return false;
+            if (!std::isfinite(hand[c][r]) || !std::isfinite(projection[c][r])) return false;
         }
     }
     mThirdPersonGunId = gunId;
     mThirdPersonHand = hand;
     mThirdPersonProjection = projection;
-    mThirdPersonHandBone = handBone;
     mThirdPersonViewTime = monotonicNow();
     mThirdPersonViewValid = true;
     return true;
@@ -336,14 +341,14 @@ bool GunRuntime::hasUnlimitedInventoryAmmoLocked() const {
     if (!mCurrentGun) return false;
     if (mCurrentGun->data.reload.infinite) return true;
     if (!mBridgeActive) return true;
-    if (mInvAmmo.creativeBox) return true;
+    if (mIsCreative && mInvAmmo.creativeBox) return true;
     if (mGameTypeKnown && mIsCreative && !mConfig.creativeConsumeAmmo) return true;
     return false;
 }
 
 int GunRuntime::effectiveInventoryAmmoLocked() const {
     if (!mInvAmmo.valid) return 0;
-    if (mInvAmmo.creativeBox) return 9999;
+    if (mIsCreative && mInvAmmo.creativeBox) return 9999;
     if (mGameTypeKnown && mIsCreative && !mConfig.creativeConsumeAmmo) {
         return mInvAmmo.totalCount > 0 ? mInvAmmo.totalCount : 9999;
     }
@@ -433,6 +438,9 @@ void GunRuntime::syncPlayerKinematics(const PlayerKinematics& kin, double nowSec
     std::lock_guard lock(mMutex);
     mKinValid = kin.valid;
     if (!kin.valid) {
+        mWalkCapArmed = false;
+        setWalkCapActive(false);
+        mGameTypeKnown = false;
         mHasPrevPos = false;
         mHasTurnAngles = false;
         mLastTurnTime = -1.0;
@@ -684,19 +692,12 @@ void GunRuntime::syncPlayerKinematics(const PlayerKinematics& kin, double nowSec
         }
     }
 
-    {
-        const bool walkCap = mAiming || mFireHeld || mReloading;
-        if (walkCap != mWalkCapArmed) {
-            mWalkCapArmed = walkCap;
-            setWalkCapActive(walkCap);
-        }
-    }
     if (prevCrawling != mCrawling) mRevision++;
 }
 
 void GunRuntime::syncInventoryAmmo(const InventoryAmmoState& inv) {
     std::lock_guard lock(mMutex);
-    const int prevEff = isInventoryFeedLocked() ? effectiveInventoryAmmoLocked() : mAmmo;
+    const int prevEff = effectiveInventoryAmmoLocked();
     const bool prevCreative = mInvAmmo.creativeBox;
 
     if (inv.valid && mLastObservedInvTotal >= 0 && inv.queriedAmmoId == mInvAmmo.queriedAmmoId) {
@@ -732,6 +733,8 @@ void GunRuntime::syncInventoryAmmo(const InventoryAmmoState& inv) {
             ensureHudImageLocked(mCurrentDisplay, newEff == 0 && !hasUnlimitedInventoryAmmoLocked());
             mRevision++;
         }
+    } else if (prevEff != effectiveInventoryAmmoLocked() || inv.creativeBox != prevCreative) {
+        mRevision++;
     }
 }
 
@@ -747,22 +750,15 @@ bool GunRuntime::hasUnlimitedReserveLocked() const {
     if (!mCurrentGun) return true;
     if (mCurrentGun->data.reload.infinite) return true;
     if (!mBridgeActive) return true;
-    if (mInvAmmo.creativeBox) return true;
+    if (mIsCreative && mInvAmmo.creativeBox) return true;
     if (!mGameTypeKnown) return true;
     if (mIsCreative && !mConfig.creativeConsumeAmmo) return true;
     return false;
 }
 
-void GunRuntime::consumeSurvivalReserveLocked(int count) {
-    if (count <= 0 || !mCurrentGun || !mCurrentGun->data.ammoId) return;
-    if (hasUnlimitedReserveLocked()) return;
-    mPendingConsumeTotal += count;
-
-}
-
 void GunRuntime::saveCurrentMagStateLocked() {
-    if (!mCurrentGun || isInventoryFeedLocked()) return;
-    mSavedGunMags[mCurrentGun->id.toString()] = SavedMagState{
+    if (!mCurrentGun || isInventoryFeedLocked() || (mBridgeActive && mHeldInstanceKey.empty())) return;
+    mSavedGunMags[itemStateKeyLocked()] = SavedMagState{
         mAmmo,
         mBarrel,
         mFireModeIdx,
@@ -822,7 +818,6 @@ void GunRuntime::setConfig(const AndroidTaczConfig& cfg) {
     }
     if (serverChanged) {
         mConfigSyncPending = true;
-        mConfigSyncBurstLeft = 2;
         mLastCfgSyncTime = -10.0;
     }
     mRevision++;
@@ -836,7 +831,6 @@ AndroidTaczConfig GunRuntime::config() const {
 void GunRuntime::queueServerConfigSync() {
     std::lock_guard lock(mMutex);
     mConfigSyncPending = true;
-    mConfigSyncBurstLeft = 2;
     mLastCfgSyncTime = -10.0;
 }
 
@@ -1379,6 +1373,9 @@ void GunRuntime::refreshAttachmentStateLocked(bool adjustMagCapacity) {
     mEffStats.adsSeconds = static_cast<float>(std::clamp(gun::evaluateModifiers(baseAds, adsMods), 0.04, 1.8));
     mEffStats.recoilPitchMul = static_cast<float>(std::clamp(gun::evaluateModifiers(1.0, recPitchMods), 0.15, 2.5));
     mEffStats.recoilYawMul = static_cast<float>(std::clamp(gun::evaluateModifiers(1.0, recYawMods), 0.15, 2.5));
+    mSentStance = -1;
+    mEffStats.movement = pack::attachmentMoveSpeed(mRegistry, gd, mActiveInstalled);
+    mEffStats.weightFactor = std::max(0.f, 1.f - 0.015f * pack::attachmentWeight(mRegistry, gd, mActiveInstalled));
     mEffStats.silenced = silenced;
     mEffStats.muzzleFlashScale = flashScale;
     mEffStats.muzzleFlashOffset = flashOffset;
@@ -1422,13 +1419,8 @@ void GunRuntime::refreshAttachmentStateLocked(bool adjustMagCapacity) {
     const int cap = std::max(1, gun::attachmentCapacity(gd, extMagLvl));
     mEffStats.maxAmmo = cap;
     if (adjustMagCapacity && !isInventoryFeedLocked()) {
-        const bool wasFull = (mAmmo >= mMaxAmmo);
         mMaxAmmo = cap;
-        if (wasFull || mIsCreative) {
-            mAmmo = mMaxAmmo;
-        } else if (mAmmo > mMaxAmmo) {
-            mAmmo = mMaxAmmo;
-        }
+        mAmmo = std::min(mAmmo, mMaxAmmo);
     }
     mAnimCtx.shootInterval = mEffStats.rpm > 0 ? (60000 / mEffStats.rpm) : 200;
 
@@ -1551,13 +1543,17 @@ PackStats GunRuntime::loadGunPacks(const std::vector<std::filesystem::path>& can
     mActiveHudImageH = 0;
     mLastNbtGunId.clear();
 
-    std::filesystem::path chosen;
+    std::vector<std::filesystem::path> scanFolders;
+    std::filesystem::path addonFolder;
     for (const auto& dir : candidates) {
-        if (directoryHasGunPack(dir)) {
-            chosen = dir;
-            break;
+        std::error_code ec;
+        if (std::filesystem::is_regular_file(dir / "tacz_default_gun.zip", ec)) {
+            if (addonFolder.empty()) addonFolder = dir;
+        } else if (directoryHasGunPack(dir)) {
+            scanFolders.push_back(dir);
         }
     }
+    if (!addonFolder.empty()) scanFolders.insert(scanFolders.begin(), addonFolder);
 
     auto infoCb = [this](const std::string& m) { logInfo("[pack] " + m); };
     auto warnCb = [this](const std::string& m) {
@@ -1565,10 +1561,10 @@ PackStats GunRuntime::loadGunPacks(const std::vector<std::filesystem::path>& can
         logWarn("[pack] " + m);
     };
 
-    if (!chosen.empty()) {
-        mStats.loadedFrom = chosen.string();
-        logInfo("Loading gun packs from: " + mStats.loadedFrom);
-        mRegistry.loadFolder(chosen, infoCb, warnCb);
+    if (!scanFolders.empty()) {
+        mStats.loadedFrom = scanFolders.front().string();
+        logInfo("Loading gun packs from " + std::to_string(scanFolders.size()) + " folder(s)");
+        mRegistry.loadFolders(scanFolders, infoCb, warnCb);
     } else {
         mStats.loadedFrom = "(none found)";
         logWarn("No gunpacks folder found. Checked " + std::to_string(candidates.size()) + " path(s).");
@@ -1727,7 +1723,6 @@ void GunRuntime::setBridgeActive(bool active) {
         mBridgeActive = active;
         if (active) {
             mConfigSyncPending = true;
-            mConfigSyncBurstLeft = 3;
             mLastCfgSyncTime = -10.0;
         }
         mRevision++;
@@ -1737,6 +1732,13 @@ void GunRuntime::setBridgeActive(bool active) {
 void GunRuntime::syncHeldCarrier(const CarrierNbt& held) {
     std::lock_guard lock(mMutex);
     const bool nowHoldingGun = (held.kind == CarrierKind::Gun);
+    mHeldScriptSlot = nowHoldingGun ? held.inventorySlot : -1;
+    mHeldScriptInstance = held.instanceId;
+    const auto& typeId = held.rawName.find(':') == std::string::npos ? held.gunId : held.rawName;
+    if (mHeldTypeId != typeId) mHeldTypeId = typeId;
+    const std::string key = !nowHoldingGun ? std::string{} : !held.instanceId.empty()
+        ? held.gunId + "/" + held.instanceId : held.gunId + "/slot" + std::to_string(held.inventorySlot);
+    const bool instanceChanged = key != mHeldInstanceKey;
     bool changed = false;
 
     if (mHoldingGun != nowHoldingGun) {
@@ -1777,8 +1779,12 @@ void GunRuntime::syncHeldCarrier(const CarrierNbt& held) {
         changed = true;
     }
 
+    if (!nowHoldingGun) {
+        mHeldInstanceKey.clear();
+        mThirdPersonViewValid = false;
+    }
     if (nowHoldingGun && !held.gunId.empty()) {
-        if (held.gunId != mLastNbtGunId || !mBoundToNbt) {
+        if (instanceChanged || held.gunId != mLastNbtGunId || !mBoundToNbt) {
 
             auto parsed = parseResId(held.gunId);
             if (parsed) {
@@ -1786,7 +1792,21 @@ void GunRuntime::syncHeldCarrier(const CarrierNbt& held) {
                 for (size_t i = 0; i < mSortedGuns.size(); ++i) {
                     if (mSortedGuns[i].toString() == canonical) {
                         mSelectedIdx = i;
-                        equipLocked(mSortedGuns[i], mLastTick >= 0.0 ? mLastTick : monotonicNow());
+                        saveCurrentMagStateLocked();
+                        const auto previousKey = mHeldInstanceKey;
+                        const bool assignedId = instanceChanged && !held.instanceId.empty() &&
+                            held.gunId == mLastNbtGunId &&
+                            previousKey == held.gunId + "/slot" + std::to_string(held.inventorySlot);
+                        if (assignedId) {
+                            if (auto old = mSavedGunMags.find(previousKey); old != mSavedGunMags.end()) {
+                                const auto saved = old->second;
+                                mSavedGunMags.erase(old);
+                                mSavedGunMags[key] = saved;
+                            }
+                            mHeldInstanceKey = key;
+                        } else {
+                            equipLocked(mSortedGuns[i], mLastTick >= 0.0 ? mLastTick : monotonicNow(), key);
+                        }
                         mBoundToNbt = true;
                         mLastNbtGunId = held.gunId;
                         if (!isInventoryFeedLocked() && held.hasAmmoCount) {
@@ -1819,7 +1839,55 @@ void GunRuntime::syncHeldCarrier(const CarrierNbt& held) {
         changed = true;
     }
 
+    if (mHoldingGun && mBoundToNbt && mActiveInstalled != held.installed) {
+        mActiveInstalled = held.installed;
+        mScopeZoomIndex = 0;
+        refreshAttachmentStateLocked(true);
+        if (mRefitOpen) ensureRefitIconsUploadedLocked();
+        changed = true;
+    }
+    if (mHoldingGun && mBoundToNbt && mCurrentGun && !isInventoryFeedLocked() &&
+        held.loadedRounds >= 0 && !mReloading && !mBolting &&
+        (mLastTick - mLastMagazineWrite > 0.55 || mLastMagazineWrite < 0.0)) {
+        const auto bolt = mCurrentGun->data.bolt.value_or(pack::Bolt::OpenBolt);
+        const bool chamber = bolt == pack::Bolt::ClosedBolt || bolt == pack::Bolt::ManualAction;
+        const int loaded = std::min(held.loadedRounds, mMaxAmmo + int(chamber));
+        if (mAmmo + int(mBarrel) != loaded) {
+            mBarrel = chamber && loaded > 0;
+            mAmmo = loaded - int(mBarrel);
+            ensureHudImageLocked(mCurrentDisplay, loaded == 0);
+            changed = true;
+        }
+    }
     if (changed) mRevision++;
+}
+
+void GunRuntime::publishMuzzle(uint64_t epoch, glm::vec3 origin, double time) {
+    std::lock_guard lock(mMutex);
+    if (epoch != mGunSessionEpoch || !mHoldingGun) return;
+    mMuzzleSampleEpoch = epoch;
+    mMuzzleSampleTime = time;
+    mMuzzleOrigin = origin;
+}
+
+std::string GunRuntime::itemStateKeyLocked() const {
+    return mHeldInstanceKey.empty() ? mCurrentGun->id.toString() : mHeldInstanceKey;
+}
+
+bool GunRuntime::queueGunActionLocked(std::string_view name, Json args) {
+    if (!mHoldingGun || mHeldScriptSlot < 0 || mHeldTypeId.empty()) return false;
+    auto held = Json::array({mHeldScriptSlot, mHeldTypeId, mHeldScriptInstance});
+    return scriptBridge::queueAction(Json::array({name, std::move(args), std::move(held)}));
+}
+
+bool GunRuntime::requestHeldAttachmentLocked(size_t slot, std::string_view id) {
+    if (!mBridgeActive || !mHoldingGun) return false;
+    if (!queueGunActionLocked("refit", Json::array({slot, id.empty() ? "none" : std::string(id)}))) {
+        mRefitNotice = "TaCZ behavior pack unavailable";
+        mRefitNoticeUntil = (mLastTick >= 0.0 ? mLastTick : monotonicNow()) + 2.4;
+        mRevision++;
+    }
+    return true;
 }
 
 std::string GunRuntime::toBedrockSlotPathLocked(const pack::ResourceId& slotId) const {
@@ -1916,9 +1984,9 @@ std::string GunRuntime::resolveSlotTexturePath(const CarrierNbt& item) const {
     return {};
 }
 
-void GunRuntime::equipLocked(const pack::ResourceId& id, double nowSeconds) {
-
-    saveCurrentMagStateLocked();
+void GunRuntime::equipLocked(const pack::ResourceId& id, double nowSeconds, std::string heldKey) {
+    if (!mBridgeActive || mBoundToNbt) saveCurrentMagStateLocked();
+    mHeldInstanceKey = std::move(heldKey);
 
     mCurrentGun = mRegistry.gun(id);
     mCurrentDisplay = (mCurrentGun && mCurrentGun->index.display)
@@ -1942,6 +2010,7 @@ void GunRuntime::equipLocked(const pack::ResourceId& id, double nowSeconds) {
     flushPendingAmmoConsumeLocked(nowSeconds, true);
     mPendingConsumeTotal = 0;
     mLastObservedInvTotal = -1;
+    mLastMagazineWrite = -10.0;
     mInvAmmo = InventoryAmmoState{};
 
     if (mStopSoundSink) {
@@ -1961,6 +2030,7 @@ void GunRuntime::equipLocked(const pack::ResourceId& id, double nowSeconds) {
     mFireHeld = false;
     mSemiLatched = false;
     mBurstRemaining = 0;
+    mTapShotUntil = -1.0;
     mNextShotTime = 0.0;
     mLastShotTime = nowSeconds - 10.0;
 
@@ -2013,6 +2083,7 @@ void GunRuntime::equipLocked(const pack::ResourceId& id, double nowSeconds) {
         mAnimCtx.putAwayTime = mCurrentGun->data.putAwayTime;
 
     mGunSessionEpoch++;
+    mPendingTracers.clear();
     mPendingShells.clear();
     mScopeZoomIndex = 0;
     mRefitDesiredSlot = model::refitview::None;
@@ -2022,7 +2093,7 @@ void GunRuntime::equipLocked(const pack::ResourceId& id, double nowSeconds) {
         mRefitView.setOpen(true);
     }
     mActiveInstalled = {};
-    if (mCurrentGun) {
+    if (mCurrentGun && mHeldInstanceKey.empty()) {
         if (auto it = mGunLoadouts.find(mCurrentGun->id.toString()); it != mGunLoadouts.end()) {
             mActiveInstalled = it->second;
         }
@@ -2031,7 +2102,7 @@ void GunRuntime::equipLocked(const pack::ResourceId& id, double nowSeconds) {
     refreshAttachmentStateLocked(true);
 
     if (mCurrentGun && !invFeed) {
-        if (auto mit = mSavedGunMags.find(mCurrentGun->id.toString()); mit != mSavedGunMags.end()) {
+        if (auto mit = mSavedGunMags.find(itemStateKeyLocked()); mit != mSavedGunMags.end()) {
             mAmmo = std::clamp(mit->second.ammo, 0, mMaxAmmo);
             mBarrel = mit->second.barrel && (boltKind == pack::Bolt::ClosedBolt || boltKind == pack::Bolt::ManualAction);
             if (!mAvailableModes.empty()) {
@@ -2203,7 +2274,7 @@ void GunRuntime::sendLuaTriggerLocked(const char* name) {
 void GunRuntime::cancelInputState() {
     std::lock_guard lock(mMutex);
     const bool aiming=mAiming;
-    mFireHeld=false; mSemiLatched=false; mBurstRemaining=0; mAiming=false;
+    mFireHeld=false; mSemiLatched=false; mTapShotUntil=-1.0; mBurstRemaining=0; mAiming=false;
     mChargeState.clear(); mChargeInputSent=false; mAnimCtx.charging=false; mAnimCtx.chargeProgress=0.f;
     mCameraRecoil.clear(); resetCameraAnimLocked();
     if(mConfig.holdToCrawl) {mCrawlRequested=false; mCrawling=mNativeCrawling;}
@@ -2214,6 +2285,11 @@ void GunRuntime::cancelInputState() {
 void GunRuntime::setFireHeld(bool held) {
     std::lock_guard lock(mMutex);
     if (mFireHeld == held) return;
+    if (held && mCurrentGun && !mReloading && !mBolting && !mRefitOpen) {
+        const auto mode = mAvailableModes[mFireModeIdx];
+        if (mode == pack::FireMode::Semi && !mCurrentGun->data.chargeDataFor(mode))
+            mTapShotUntil = monotonicNow() + 0.13;
+    }
     mFireHeld = held;
     mChargeState.input(held);
     if (!held) mSemiLatched = false;
@@ -2408,6 +2484,7 @@ void GunRuntime::triggerReloadLocked(double nowSeconds) {
 
     syncAnimCtxLocked(now);
     sendLuaTriggerLocked("reload");
+    if (mBridgeActive) queueGunActionLocked("reload", Json::array());
 
     const char* clipName = mReloadEmpty ? "reload_empty" : "reload_tactical";
     const char* introClip = mReloadEmpty ? "reload_intro_empty" : "reload_intro";
@@ -2432,6 +2509,8 @@ void GunRuntime::triggerUnload() {
         mRevision++;
         return;
     }
+    if (mBridgeActive && !queueGunActionLocked("unload", Json::array())) return;
+    mLastMagazineWrite = mLastTick;
     mAmmo = 0;
     mBarrel = false;
     mFireHeld = false;
@@ -2446,7 +2525,7 @@ void GunRuntime::triggerUnload() {
         playDisplaySoundLocked("dry_fire", 0.85f);
     }
     ensureHudImageLocked(mCurrentDisplay, true);
-    mSavedGunMags[mCurrentGun->id.toString()] = SavedMagState{0, false};
+    mSavedGunMags[itemStateKeyLocked()] = SavedMagState{0, false};
     mRefitNotice = "Unloaded " + std::to_string(total) + " rounds";
     mRefitNoticeUntil = ((mLastTick >= 0.0) ? mLastTick : monotonicNow()) + 2.0;
     mRevision++;
@@ -2632,11 +2711,14 @@ void GunRuntime::equipRefitAttachment(int slot, const std::string& attId) {
 
     if (attId.empty()) {
         if (!prevId.empty()) {
+            if (requestHeldAttachmentLocked(s, {})) {
+                if (auto rid = pack::ResourceId::parse(prevId)) playAttachmentSoundLocked(*rid, "uninstall");
+                return;
+            }
             if (auto rid = pack::ResourceId::parse(prevId)) {
                 playAttachmentSoundLocked(*rid, "uninstall");
             }
-            if (enforceSurvival && mCommandSink) {
-                mCommandSink("/tacz:refit " + std::to_string(s) + " none");
+            if (enforceSurvival) {
                 mOwnedAttachments[prevId] += 1;
             }
             mActiveInstalled[s].clear();
@@ -2672,16 +2754,21 @@ void GunRuntime::equipRefitAttachment(int slot, const std::string& attId) {
             return;
         }
 
+        if (requestHeldAttachmentLocked(s, attId)) {
+            playAttachmentSoundLocked(*matched, "install");
+            return;
+        }
         if (have <= 1) mOwnedAttachments.erase(it);
         else it->second = have - 1;
         if (!prevId.empty()) {
             mOwnedAttachments[prevId] += 1;
         }
-        if (mCommandSink) {
-            mCommandSink("/tacz:refit " + std::to_string(s) + " " + attId);
-        }
     }
 
+    if (requestHeldAttachmentLocked(s, attId)) {
+        playAttachmentSoundLocked(*matched, "install");
+        return;
+    }
     mRefitNotice.clear();
     mActiveInstalled[s] = attId;
     playAttachmentSoundLocked(*matched, "install");
@@ -2790,10 +2877,14 @@ void GunRuntime::stepRefitAttachment(int delta) {
         return;
     }
 
+    if (requestHeldAttachmentLocked(s, next == 0 ? std::string{} : list[static_cast<size_t>(next - 1)].toString())) {
+        if (auto sound = pack::ResourceId::parse(next == 0 ? prevId : list[static_cast<size_t>(next - 1)].toString()))
+            playAttachmentSoundLocked(*sound, next == 0 ? "uninstall" : "install");
+        return;
+    }
     if (next == 0) {
         if (enforceSurvival && !prevId.empty()) {
             mOwnedAttachments[prevId] += 1;
-            if (mCommandSink) mCommandSink("/tacz:refit " + std::to_string(s) + " none");
         }
         mActiveInstalled[s].clear();
         if (auto rid = pack::ResourceId::parse(prevId)) {
@@ -2808,9 +2899,6 @@ void GunRuntime::stepRefitAttachment(int delta) {
             if (oit->second <= 1) mOwnedAttachments.erase(oit);
             else oit->second -= 1;
             if (!prevId.empty()) mOwnedAttachments[prevId] += 1;
-            if (mCommandSink) {
-                mCommandSink("/tacz:refit " + std::to_string(s) + " " + newStr);
-            }
         }
         mActiveInstalled[s] = newStr;
         playAttachmentSoundLocked(newId, "install");
@@ -2835,6 +2923,13 @@ void GunRuntime::clearRefitAttachment() {
     std::lock_guard lock(mMutex);
     if (!mCurrentGun) return;
     const bool enforceSurvival = mBridgeActive && mGameTypeKnown && !mIsCreative && mConfig.survivalAttLock;
+    if (mBridgeActive && mHoldingGun) {
+        for (size_t i = 0; i < mActiveInstalled.size(); ++i) {
+            if (!mActiveInstalled[i].empty() && (mRefitDesiredSlot < 0 || static_cast<int>(i) == mRefitDesiredSlot))
+                requestHeldAttachmentLocked(i, {});
+        }
+        return;
+    }
     bool changed = false;
     pack::ResourceId sfxId{"tacz", "attachments/attachment_general_uninstall"};
     bool played = false;
@@ -2846,8 +2941,7 @@ void GunRuntime::clearRefitAttachment() {
                 playAttachmentSoundLocked(*rid, "uninstall");
                 played = true;
             }
-            if (enforceSurvival && mCommandSink) {
-                mCommandSink("/tacz:refit " + std::to_string(s) + " none");
+            if (enforceSurvival) {
                 mOwnedAttachments[prevId] += 1;
             }
             mActiveInstalled[s].clear();
@@ -2858,8 +2952,7 @@ void GunRuntime::clearRefitAttachment() {
         for (size_t s = 0; s < 6; ++s) {
             if (!mActiveInstalled[s].empty()) {
                 const std::string prevId = mActiveInstalled[s];
-                if (enforceSurvival && mCommandSink) {
-                    mCommandSink("/tacz:refit " + std::to_string(s) + " none");
+                if (enforceSurvival) {
                     mOwnedAttachments[prevId] += 1;
                 }
                 mActiveInstalled[s].clear();
@@ -2898,6 +2991,10 @@ bool GunRuntime::isAiming() const {
 bool GunRuntime::hasMultiZoomScope() const {
     std::lock_guard lock(mMutex);
     return mCurrentGun != nullptr && mEffStats.zoomCount > 1;
+}
+
+void GunRuntime::toggleWeaponSling() {
+    (void)scriptBridge::queueAction(Json::array({"sling", Json::array()}));
 }
 
 void GunRuntime::triggerMelee() {
@@ -2944,9 +3041,7 @@ void GunRuntime::triggerMelee() {
         playSoundResourceLocked(pack::ResourceId{"tacz", spath}, 0.88f, 0.96f + nextRandomUnitLocked() * 0.08f);
     }
 
-    if (mServerBallisticsEnabled && mCommandSink) {
-        mCommandSink("/tacz:melee");
-    }
+    if (mServerBallisticsEnabled) queueGunActionLocked("melee", Json::array());
     mRevision++;
 }
 
@@ -2983,6 +3078,9 @@ void GunRuntime::fireOneShotLocked(double nowSeconds) {
     const bool invFeed = isInventoryFeedLocked();
     const bool infinite = invFeed ? hasUnlimitedInventoryAmmoLocked() : mCurrentGun->data.reload.infinite;
 
+    const int previousMagazine = mAmmo;
+    const bool previousChamber = mBarrel;
+    const int previousPending = mPendingConsumeTotal;
     if (invFeed) {
         if (!infinite) {
             if (effectiveInventoryAmmoLocked() <= 0) return;
@@ -3007,7 +3105,7 @@ void GunRuntime::fireOneShotLocked(double nowSeconds) {
             }
             mAmmo = effectiveInventoryAmmoLocked();
         } else {
-            mAmmo = mInvAmmo.creativeBox ? 9999 : (mInvAmmo.totalCount > 0 ? mInvAmmo.totalCount : 9999);
+            mAmmo = (mIsCreative && mInvAmmo.creativeBox) ? 9999 : (mInvAmmo.totalCount > 0 ? mInvAmmo.totalCount : 9999);
         }
     } else if (!infinite) {
         if (boltKind == pack::Bolt::ManualAction) {
@@ -3032,6 +3130,81 @@ void GunRuntime::fireOneShotLocked(double nowSeconds) {
         }
     }
 
+    const auto mode = mAvailableModes[mFireModeIdx];
+    if (mServerBallisticsEnabled && mCurrentGun) {
+        const auto& b = mCurrentGun->data.bullet;
+        const auto& data = mCurrentGun->data;
+        float heatInaccMul = 1.f;
+        if (data.heat) {
+            auto nextHeat = mHeatState;
+            gun::addShotHeat(*data.heat, nextHeat);
+            heatInaccMul = std::clamp(gun::heatInaccuracyMod(*data.heat, nextHeat.amount), 0.25f, 4.0f);
+        }
+        const auto type = gun::inaccuracyType(mAiming, mCrouching, mTickSpeed / 20.0, mCrawling);
+        const float base = gun::inaccuracy(data, mode, type);
+        const float spread = std::clamp(pack::attachmentInaccuracy(mRegistry, data, mActiveInstalled, type, base)
+                                        * heatInaccMul, 0.f, 18.f);
+        const auto* adjust = data.fireModeAdjustFor(mode);
+        const float speed = static_cast<float>(pack::attachmentProperty(mRegistry, data, mActiveInstalled,
+            b.speed + (adjust ? adjust->speed : 0.f), "ammo_speed"));
+        const float spdScaled = std::clamp(static_cast<float>(gun::bulletSpeedPerTick(speed) * 20.0)
+                                          * mConfig.bulletSpeedMult, 0.01f, 3600.f);
+        const int pellets = std::clamp(pack::attachmentBulletAmount(mRegistry, data, mActiveInstalled), 1, 24);
+        const float pitch = mKinValid && mHasTurnAngles ? mShotPitch : 999.f;
+        const float yaw = mKinValid && mHasTurnAngles ? std::remainder(mShotYaw, 360.f) : 999.f;
+        const float p = glm::radians(pitch == 999.f ? 0.f : pitch);
+        const float y = glm::radians(yaw == 999.f ? 0.f : yaw);
+        const glm::vec3 right{-std::cos(y), 0.f, -std::sin(y)};
+        const glm::vec3 up{-std::sin(y)*std::sin(p), std::cos(p), std::cos(y)*std::sin(p)};
+        const glm::vec3 view = glm::cross(up, right);
+        Json jitter = Json::array();
+        const int tInt = b.tracerCountInterval;
+        const int isTracer = (mConfig.fpBulletTracer && tInt >= 0 && (mTracerCounter % (tInt + 1) == 0)) ? 1 : 0;
+        mTracerCounter++;
+
+        const auto color = isTracer ? resolveTracerColorLocked(*mCurrentGun, mCurrentDisplay) : glm::vec3(0.f);
+        size_t newTracers = 0;
+        for (int i = 0; i < pellets; ++i) {
+            const glm::vec3 delta = glm::vec3(gun::spreadVelocity({0., 0., 1.}, 1., spread, mShellRng))
+                                    - glm::vec3(0.f, 0.f, 1.f);
+            jitter.push_back(delta.x);
+            jitter.push_back(delta.y);
+            jitter.push_back(delta.z);
+            if (!isTracer || i >= 6 || !mFirstPerson || !mKinValid || !mHasTurnAngles) continue;
+            RenderFrame3D::TracerRequest tr;
+            tr.color = color;
+            tr.origin = {mTickPosX, mTickPosY, mTickPosZ};
+            tr.velocity = (view + delta) * (spdScaled * 0.05f);
+            tr.gravity = b.gravity;
+            tr.friction = b.friction;
+            tr.lifeTicks = std::max(1, std::clamp(static_cast<int>(b.life * 20.f), 1, 160) - 1);
+            tr.startMs = static_cast<int64_t>(nowSeconds * 1000.0);
+            tr.size = (pellets > 1) ? 0.78f : ((b.damage >= 18.0f) ? 1.25f : 1.0f);
+            if (mPendingTracers.size() >= 32) mPendingTracers.erase(mPendingTracers.begin());
+            mPendingTracers.push_back(tr);
+            ++newTracers;
+        }
+
+        const float aim = std::clamp(mAimProgress, 0.0f, 1.0f);
+        const int modeId = mode == pack::FireMode::Burst ? 2 : (mode == pack::FireMode::Auto ? 1 : 0);
+        const bool liveMuzzle = mMuzzleSampleEpoch == mGunSessionEpoch &&
+            nowSeconds - mMuzzleSampleTime >= 0.0 && nowSeconds - mMuzzleSampleTime < 0.12;
+        const glm::vec3 origin = liveMuzzle ? mMuzzleOrigin : glm::vec3(0.17f, -0.13f, -0.6f);
+        if (queueGunActionLocked("fire", Json::array({aim, pitch, yaw, modeId,
+            origin.x, origin.y, -origin.z, std::move(jitter), spdScaled,
+            mEffStats.silenced || mEffStats.muzzleFlashScale <= 0.01f ? 0 : 1}))) {
+            mLastMagazineWrite = nowSeconds;
+        } else if (mBridgeActive) {
+            mAmmo = previousMagazine;
+            mBarrel = previousChamber;
+            mPendingConsumeTotal = previousPending;
+            mPendingTracers.resize(mPendingTracers.size() - newTracers);
+            mBurstRemaining = 0;
+            mNextShotTime = nowSeconds + 0.05;
+            return;
+        }
+    }
+
     mShotsFired++;
     mLastShotTime = nowSeconds;
     mMuzzleShotTime = nowSeconds;
@@ -3039,16 +3212,15 @@ void GunRuntime::fireOneShotLocked(double nowSeconds) {
     mInspecting = false;
     mRecoilKick = std::min(1.0f, mRecoilKick + (mAiming ? 0.28f : 0.48f));
 
-    const int baseModRpm = std::max(30, mEffStats.rpm);
+    const bool mk23 = isStockMk23(*mCurrentGun);
+    const int baseModRpm = std::max(30, mEffStats.rpm + (mk23 ? 250 : 0));
     int effectiveRpm = baseModRpm;
-    float heatInaccMul = 1.0f;
     if (mCurrentGun->data.heat.has_value()) {
         const auto& h = *mCurrentGun->data.heat;
         const bool wasLocked = mHeatState.locked;
         gun::addShotHeat(h, mHeatState);
         mHeatTimestampMs = static_cast<int64_t>(nowSeconds * 1000.0);
         effectiveRpm = std::max(30, gun::heatRpm(baseModRpm, h, mHeatState.amount));
-        heatInaccMul = std::clamp(gun::heatInaccuracyMod(h, mHeatState.amount), 0.25f, 4.0f);
         if (!wasLocked && mHeatState.locked) {
             mBurstRemaining = 0;
             flushPendingAmmoConsumeLocked(nowSeconds, true);
@@ -3059,11 +3231,12 @@ void GunRuntime::fireOneShotLocked(double nowSeconds) {
     }
 
     double interval = 60.0 / static_cast<double>(effectiveRpm);
-    const auto mode = mAvailableModes[mFireModeIdx];
     if (mode == pack::FireMode::Burst && mCurrentGun->data.burst.bpm > 0) {
-        interval = 60.0 / static_cast<double>(mCurrentGun->data.burst.bpm);
+        interval = 60.0 / static_cast<double>(mk23 ? 900 : mCurrentGun->data.burst.bpm);
     }
-    mNextShotTime = nowSeconds + interval;
+    const bool continuing = (mode == pack::FireMode::Auto || mBurstRemaining > 0) &&
+        mNextShotTime > 0.0 && nowSeconds - mNextShotTime < std::min(interval, 0.04);
+    mNextShotTime = (continuing ? mNextShotTime : nowSeconds) + interval;
 
     mShellEmittedThisShot = false;
     syncAnimCtxLocked(nowSeconds);
@@ -3101,60 +3274,6 @@ void GunRuntime::fireOneShotLocked(double nowSeconds) {
         }
     }
 
-    if (mServerBallisticsEnabled && mCommandSink && mCurrentGun) {
-        const auto& b = mCurrentGun->data.bullet;
-        const float spd = mEffStats.speed;
-        const float grav = std::clamp(b.gravity, 0.0f, 2.0f);
-        const int pellets = std::clamp(b.bulletAmount, 1, 24);
-        const float spdScaled = std::clamp(spd * mConfig.bulletSpeedMult, 10.0f, 600.0f);
-
-        float spread = mEffStats.spreadHip + (mEffStats.spreadAim - mEffStats.spreadHip) * std::clamp(mAimProgress, 0.0f, 1.0f);
-        if (mCrawling) spread *= 0.65f;
-        if (mConfig.airborneInaccuracy && mKinValid && !mOnGround) {
-            spread = std::max(spread, mEffStats.spreadHip * 1.15f);
-        }
-        spread *= heatInaccMul;
-        spread = std::clamp(spread, 0.0f, 18.0f);
-
-
-        const int tInt = b.tracerCountInterval;
-        const int isTracer = (mConfig.fpBulletTracer && tInt >= 0 && (mTracerCounter % (tInt + 1) == 0)) ? 1 : 0;
-        mTracerCounter++;
-
-        if (isTracer == 1) {
-            const glm::vec3 tColor = resolveTracerColorLocked(*mCurrentGun, mCurrentDisplay);
-            const int tracerBeams = std::min(pellets, 6);
-            const float spreadRad = spread * (3.14159265f / 180.0f);
-            std::uniform_real_distribution<float> angDist(0.0f, 6.2831853f);
-            std::uniform_real_distribution<float> radDist(0.0f, 1.0f);
-            for (int pi = 0; pi < tracerBeams; ++pi) {
-                RenderFrame3D::TracerRequest tr;
-                tr.color = tColor;
-                tr.speed = spdScaled;
-                tr.gravity = grav;
-                tr.sightAligned = pellets == 1 && mAimProgress >= 0.85f;
-                if (spreadRad > 1e-4f && !tr.sightAligned) {
-                    const float a = angDist(mShellRng);
-                    const float r = std::tan(((radDist(mShellRng) + radDist(mShellRng)) * 0.5f) * spreadRad);
-                    tr.spreadX = std::cos(a) * r;
-                    tr.spreadY = std::sin(a) * r;
-                }
-                tr.size = (pellets > 1) ? 0.78f : ((b.damage >= 18.0f) ? 1.25f : 1.0f);
-                if (mPendingTracers.size() >= 32) mPendingTracers.erase(mPendingTracers.begin());
-                mPendingTracers.push_back(tr);
-            }
-        }
-
-        char cmd[96];
-        const float aim = std::clamp(mAimProgress, 0.0f, 1.0f);
-        if (mKinValid && mHasTurnAngles) {
-            std::snprintf(cmd, sizeof(cmd), "/tacz:firegun %.3f %.3f %.3f", aim, mShotPitch, mShotYaw);
-        } else {
-            std::snprintf(cmd, sizeof(cmd), "/tacz:firegun %.3f", aim);
-        }
-        mCommandSink(std::string(cmd));
-    }
-
     const bool nowEmpty = invFeed
         ? (!hasUnlimitedInventoryAmmoLocked() && effectiveInventoryAmmoLocked() == 0)
         : (mAmmo == 0 && !mBarrel);
@@ -3171,6 +3290,23 @@ void GunRuntime::fireOneShotLocked(double nowSeconds) {
 
 void GunRuntime::tick(double nowSeconds) {
     std::lock_guard lock(mMutex);
+    const bool walkCap = mKinValid && mHoldingGun && (mAiming || mFireHeld || mReloading || mBurstRemaining > 0);
+    if (walkCap != mWalkCapArmed) {
+        mWalkCapArmed = walkCap;
+        setWalkCapActive(walkCap);
+    }
+    if (walkCap) mSprinting = false;
+    if (mBridgeActive && mHoldingGun && mCurrentGun && mHeldScriptSlot >= 0) {
+        const bool aiming = mAiming && !mRefitOpen;
+        const int stance = (aiming ? 1 : 0) | (mReloading ? 2 : 0) | (mSprinting ? 4 : 0);
+        if (stance != mSentStance || nowSeconds >= mNextStanceSync) {
+            const float factor = mEffStats.weightFactor *
+                (1.f + model::movementModifier(mEffStats.movement, aiming, mReloading));
+            const bool sent = queueGunActionLocked("stance", Json::array({stance, factor}));
+            mSentStance = stance;
+            mNextStanceSync = nowSeconds + (sent ? 0.4 : 0.05);
+        }
+    } else mSentStance = -1;
     if (mStartTime < 0.0) mStartTime = nowSeconds;
     if (mLastTick >= 0.0 && (nowSeconds - mLastTick) < 0.002) {
 
@@ -3187,13 +3323,7 @@ void GunRuntime::tick(double nowSeconds) {
         gLastThermCfgView = thermViewNow;
         mConfigSyncPending = true;
     }
-    if (mConfigSyncPending && mBridgeActive && mKinValid && mCommandSink && (nowSeconds - mLastCfgSyncTime) >= 1.2) {
-        if (mConfigSyncBurstLeft > 1) {
-            --mConfigSyncBurstLeft;
-        } else {
-            mConfigSyncPending = false;
-            mConfigSyncBurstLeft = 0;
-        }
+    if (mConfigSyncPending && mBridgeActive && mKinValid && nowSeconds - mLastCfgSyncTime >= 0.25) {
         mLastCfgSyncTime = nowSeconds;
         const int flags =
             (mConfig.destroyGlass ? 1 : 0) |
@@ -3204,13 +3334,11 @@ void GunRuntime::tick(double nowSeconds) {
             (mConfig.hitMarkerEnable ? 32 : 0) |
             (mConfig.killAmountEnable ? 64 : 0) |
             (thermViewNow ? 128 : 0);
-        char cbuf[96];
-        std::snprintf(cbuf, sizeof(cbuf), "/tacz:preferences %d %d %d %d %d",
-                      clientSignalChannel(), flags,
-                      std::clamp(mConfig.soundAlertDistance, 0, 128),
-                      std::clamp(mConfig.targetSoundDistance, 16, 256),
-                      std::clamp(mConfig.damageCounterResetSec, 1, 30));
-        mCommandSink(std::string(cbuf));
+        mConfigSyncPending = !scriptBridge::queueAction(Json::array({"preferences", Json::array({
+            flags, std::clamp(mConfig.soundAlertDistance, 0, 128),
+            std::clamp(mConfig.targetSoundDistance, 16, 256),
+            std::clamp(mConfig.damageCounterResetSec, 1, 30)
+        })}));
     }
     if (mLastTick < 0.0) mLastTick = nowSeconds;
     const float dt = static_cast<float>(std::clamp(nowSeconds - mLastTick, 0.0, 0.2));
@@ -3288,9 +3416,6 @@ void GunRuntime::tick(double nowSeconds) {
 
                     mReloadState = gun::ReloadState{};
                 }
-                if (fed > 0) {
-                    consumeSurvivalReserveLocked(fed);
-                }
             }
             mAmmo = nextAmmo;
             mBarrel = nextBarrel;
@@ -3310,25 +3435,32 @@ void GunRuntime::tick(double nowSeconds) {
                     if (wantBarrel) mBarrel = true;
                 } else {
                     int avail = effectiveInventoryAmmoLocked();
-                    int fed = 0;
                     if (wantBarrel && !mBarrel && avail > 0) {
                         mBarrel = true;
                         avail--;
-                        fed++;
                     }
                     const int needMag = std::max(0, targetMag - mAmmo);
                     const int addMag = std::min(needMag, avail);
                     mAmmo += addMag;
-                    fed += addMag;
-                    if (fed > 0) {
-                        consumeSurvivalReserveLocked(fed);
-                    }
                 }
                 ensureHudImageLocked(mCurrentDisplay, !(mAmmo > 0 || mBarrel));
             }
             if (elapsed >= mReloadEndDur) {
                 mReloading = false;
                 mReloadState = gun::ReloadState{};
+            }
+        }
+        const int added = mAmmo + int(mBarrel) - prevAmmo - int(prevBarrel);
+        if (added > 0 && mBridgeActive) {
+            if (queueGunActionLocked("feed", Json::array({added}))) {
+                mLastMagazineWrite = nowSeconds;
+                if (!hasUnlimitedReserveLocked()) mPendingConsumeTotal += added;
+            } else {
+                mAmmo = prevAmmo;
+                mBarrel = prevBarrel;
+                mReloading = false;
+                mReloadState = gun::ReloadState{};
+                ensureHudImageLocked(mCurrentDisplay, mAmmo == 0 && !mBarrel);
             }
         }
         changed = true;
@@ -3358,7 +3490,7 @@ void GunRuntime::tick(double nowSeconds) {
     const bool hasRound = invFeed
         ? (hasUnlimitedInventoryAmmoLocked() || effectiveInventoryAmmoLocked() > 0)
         : (mCurrentGun->data.reload.infinite || mAmmo > 0 || mBarrel);
-    const bool allowActions = !mHoldOnlyHud || !mBridgeActive || mHoldingGun;
+    const bool allowActions = !mBridgeActive || mHoldingGun;
 
     if (allowActions && !invFeed && boltKind == pack::Bolt::ManualAction && !mReloading && !mMeleeing && !mBolting &&
         !mBarrel && mAmmo > 0 && nowSeconds >= mNextShotTime) {
@@ -3416,10 +3548,11 @@ void GunRuntime::tick(double nowSeconds) {
                 fireOneShotLocked(nowSeconds);
                 changed = true;
             }
-        } else if (mode == pack::FireMode::Semi && mFireHeld && !mSemiLatched) {
+        } else if (mode == pack::FireMode::Semi && ((mFireHeld && !mSemiLatched) || nowSeconds <= mTapShotUntil)) {
 
             if (!chargeGated || mChargeState.ready) {
                 mSemiLatched = true;
+                mTapShotUntil = -1.0;
                 if (chargeGated) mChargeState.fired(*chargeCfg);
                 fireOneShotLocked(nowSeconds);
                 changed = true;
@@ -3434,13 +3567,17 @@ void GunRuntime::tick(double nowSeconds) {
                 changed = true;
             } else if (mFireHeld && (!mSemiLatched || mCurrentGun->data.burst.continuousShoot)) {
                 mSemiLatched = true;
-                mBurstRemaining = std::max(1, mCurrentGun->data.burst.count) - 1;
+                const bool mk23 = isStockMk23(*mCurrentGun);
+                mBurstRemaining = (mk23 ? 3 : std::max(1, mCurrentGun->data.burst.count)) - 1;
                 fireOneShotLocked(nowSeconds);
+                if (mBurstRemaining == 0)
+                    mNextShotTime = std::max(mNextShotTime, nowSeconds + mCurrentGun->data.burst.minInterval);
                 changed = true;
             }
         }
     } else if (allowActions && mFireHeld && !hasRound && !mReloading && !mBolting && !mSemiLatched) {
         mSemiLatched = true;
+        mTapShotUntil = -1.0;
         sendLuaTriggerLocked("dry_fire");
         playDisplaySoundLocked("dry_fire", 0.85f);
         changed = true;
@@ -3449,7 +3586,7 @@ void GunRuntime::tick(double nowSeconds) {
     if (mPendingConsumeSlotCount > 0) {
         flushPendingAmmoConsumeLocked(nowSeconds, !mFireHeld);
     }
-    if (mPendingConsumeTotal > 0 && (nowSeconds - mLastShotTime) > 1.2) {
+    if (mPendingConsumeTotal > 0 && (nowSeconds - std::max(mLastShotTime, mLastMagazineWrite)) > 1.2) {
 
         mPendingConsumeTotal = 0;
         if (invFeed) {
@@ -3712,7 +3849,7 @@ HudSnapshot GunRuntime::snapshot() const {
 
     s.inventoryFeed = isInventoryFeedLocked();
     s.isCreative = !mBridgeActive || !mGameTypeKnown || mIsCreative;
-    s.infiniteAmmo = mCurrentGun->data.reload.infinite || mInvAmmo.creativeBox;
+    s.infiniteAmmo = mCurrentGun->data.reload.infinite || (mIsCreative && mInvAmmo.creativeBox);
     s.reserveAmmo = effectiveInventoryAmmoLocked();
     s.ammoPercent = mCurrentDisplay ? mCurrentDisplay->ammoPercent : false;
     if (s.inventoryFeed) {
@@ -3898,9 +4035,13 @@ RenderFrame3D GunRuntime::renderSnapshot3D(double nowSeconds) const {
     std::lock_guard lock(mMutex);
     RenderFrame3D f;
     f.workbenchOpen = mWbOpen;
+    f.worldFov = mLastRenderedFov;
+    f.cameraPosition = {mTickPosX, mTickPosY, mTickPosZ};
+    f.cameraPitch = mShotPitch;
+    f.cameraYaw = mShotYaw;
     f.bgBlurEnabled = mConfig.refitBgBlur;
     if (!mCurrentGun || !mCurrentModel) return f;
-    if (mHoldOnlyHud && mBridgeActive && !mHoldingGun) return f;
+    if (mBridgeActive && !mHoldingGun) return f;
     if (mWbOpen) return f;
 
     if (!mFirstPerson) {
@@ -3910,11 +4051,9 @@ RenderFrame3D GunRuntime::renderSnapshot3D(double nowSeconds) const {
         f.thirdPerson = true;
         f.thirdPersonHand = mThirdPersonHand;
         f.thirdPersonProjection = mThirdPersonProjection;
-        f.thirdPersonHandBone = mThirdPersonHandBone;
         f.gunSessionEpoch = mGunSessionEpoch;
         f.nowMs = static_cast<int64_t>(nowSeconds * 1000.0);
         f.asset = mCurrentModel;
-        f.pose = animation::Pose{};
         f.ammo = mAmmo;
         f.bulletInBarrel = mBarrel;
         f.gunState = mActiveGunState;
@@ -4352,7 +4491,7 @@ ThirdPersonPoseState GunRuntime::thirdPersonPoseState() const {
     std::lock_guard lock(mMutex);
     ThirdPersonPoseState st;
     if (!mCurrentGun) return st;
-    if (mHoldOnlyHud && mBridgeActive && !mHoldingGun) return st;
+    if (!mHoldingGun || mFirstPerson) return st;
     st.holdingGun = true;
     st.gunId = mCurrentGun->id.toString();
     std::string anim = mCurrentDisplay ? mCurrentDisplay->thirdPersonAnimation : "default";
@@ -4366,7 +4505,13 @@ ThirdPersonPoseState GunRuntime::thirdPersonPoseState() const {
             std::clamp((mLastTick - mReloadStart) / static_cast<double>(mReloadEndDur), 0.0, 1.0)
         );
     }
-    st.recoilKick = mRecoilKick;
+    if (mMeleeing && mMeleeDuration > 0.) {
+        const double t = std::clamp((mLastTick - mMeleeStart) / mMeleeDuration, 0., 1.);
+        st.melee = static_cast<float>(std::sin(3.14159265 * t));
+    }
+    const float age = static_cast<float>(mLastTick - mMuzzleShotTime);
+    const float kick = age < 0.f ? 0.f : std::clamp(1.f - age / 0.17f, 0.f, 1.f);
+    st.recoilKick = kick * kick * (1.f - 0.45f * st.aimProgress);
     st.idleTime = (mStartTime >= 0.0 && mLastTick >= mStartTime)
         ? static_cast<float>(mLastTick - mStartTime) : 0.0f;
     return st;
@@ -5004,8 +5149,12 @@ void GunRuntime::workbenchCraftSelected() {
         return;
     }
 
-    if (mCommandSink) {
-        mCommandSink("/tacz:craft " + mWbKind + " " + r.resultId + " " + std::to_string(batch));
+    if (!scriptBridge::queueAction(Json::array({"craft", Json::array({mWbKind, r.resultId, batch})}))) {
+        mWbNotice = "TaCZ behavior pack unavailable";
+        mWbNoticeOk = false;
+        mWbNoticeUntil = now + 2.2;
+        mRevision++;
+        return;
     }
     const int totalOut = r.count * batch;
     mWbNotice = "Crafted " + r.name + (totalOut > 1 ? (" x" + std::to_string(totalOut)) : "!");

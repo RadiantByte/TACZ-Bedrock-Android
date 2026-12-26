@@ -19,6 +19,7 @@
 #include <pl/ModMenu.hpp>
 
 #include "InputDispatch.hpp"
+#include "GameActivityTouch.hpp"
 #include "CreativeTabsBridge.hpp"
 #include "EngineAnchors.hpp"
 #include "GunAudio.hpp"
@@ -411,6 +412,7 @@ void pushCreativeTabCatalog(ModState& mod) {
         "tacz:attachment_workbench",
         "tacz:ammo_box",
         "tacz:creative_ammo",
+        "tacz:creative_ammo_all",
     };
     mod.creativeTabs.setCatalog(std::move(cat));
     (void)mod.creativeTabs.trySync();
@@ -459,10 +461,7 @@ tacz::android::HudSnapshot buildTelemetrySnapshot(ModState& mod) {
     snap.cameraBonesHooked = rep.cameraBonesHooked;
     snap.thirdPersonPoseHooked = rep.thirdPersonPoseHooked;
     snap.crawlHooked = rep.crawlBboxHooked;
-    snap.packetReady = rep.packetBridgeReady;
-    snap.commandsSent = ns.commandsSent;
-    snap.serverCmdsHandled = ns.serverCmdsHandled;
-    snap.scriptEventsExecuted = ns.scriptEventsExecuted;
+    snap.scriptBridgeHooked = rep.scriptBridgeHooked;
     snap.cameraInjected = ns.cameraInjected;
     snap.launcherHudEditor = mod.launcherHudEditor.load(std::memory_order_relaxed);
     return snap;
@@ -505,6 +504,7 @@ void onGameRenderFrame(
             gMod->runtime.isCrawling()
         );
     } else {
+        gMod->runtime.syncHeldCarrier({});
         gMod->runtime.syncPlayerKinematics(tacz::android::PlayerKinematics{}, now);
         gMod->anchors.setInventoryAmmoQuery({});
         gMod->anchors.setCrawlState(false, false, false);
@@ -579,9 +579,6 @@ void onGameRenderFrame(
     gMod->controls.flushPendingSave();
 
     if (heldValid && !inMenu) {
-        if (gMod->anchors.consumeClientReady()) {
-            gMod->anchors.queueServerCommand("/tacz:ready " + std::to_string(tacz::android::clientSignalChannel()));
-        }
         const std::string pendingWb = gMod->anchors.consumePendingWorkbench();
         if (!pendingWb.empty()) {
             gMod->acceptLook.store(false);
@@ -616,6 +613,114 @@ void onGameRenderFrame(
     gMod->hud.render(snap, force, allowDraw);
 }
 
+}
+
+static bool dispatchTaCZTouch(int action, int pointerId, float x, float y) {
+    if (!gMod || !gMod->active.load(std::memory_order_acquire)) return false;
+
+    const int masked = action & 0xff;
+    if (masked == 0 || masked == 5) pollLauncherOverlayIfAttached(true);
+    if (masked == 3) {
+        gMod->hud.releaseAllButtons();
+        gMod->resetInputRequested.store(true);
+    }
+    if (gMod->launcherHudEditor.load(std::memory_order_relaxed) ||
+        gMod->launcherModMenu.load(std::memory_order_relaxed)) {
+        gMod->hud.releaseAllButtons();
+        return false;
+    }
+    const bool editing = gMod->localHudEditor.load(std::memory_order_relaxed);
+    if (!editing && (gMod->inMenu.load(std::memory_order_relaxed) || !gMod->inWorld.load(std::memory_order_relaxed))) {
+        return false;
+    }
+    tacz::android::RefitTouchAction act{};
+    const bool consumed = gMod->hud.handleTouch(action, pointerId, x, y, act);
+    if (act.kind != tacz::android::RefitTouchActionKind::None && act.inputEpoch != 0) {
+        queueGameAction([act]() {
+            if (!gMod) return;
+            switch (act.kind) {
+                case tacz::android::RefitTouchActionKind::Close:
+                    gMod->runtime.closeRefit();
+                    break;
+                case tacz::android::RefitTouchActionKind::UnloadGun:
+                    gMod->runtime.triggerUnload();
+                    break;
+                case tacz::android::RefitTouchActionKind::ToggleStats:
+                    gMod->runtime.toggleRefitStats();
+                    break;
+                case tacz::android::RefitTouchActionKind::SelectSlot:
+                    gMod->runtime.selectRefitSlot(act.slot);
+                    break;
+                case tacz::android::RefitTouchActionKind::UnloadSlot:
+                    gMod->runtime.clearRefitAttachment();
+                    break;
+                case tacz::android::RefitTouchActionKind::EquipEntry:
+                    gMod->runtime.equipRefitAttachment(act.slot, act.attId);
+                    break;
+                case tacz::android::RefitTouchActionKind::PageUp:
+                    gMod->runtime.stepRefitPage(-1, act.perPage);
+                    break;
+                case tacz::android::RefitTouchActionKind::PageDown:
+                    gMod->runtime.stepRefitPage(+1, act.perPage);
+                    break;
+                case tacz::android::RefitTouchActionKind::WbClose:
+                    gMod->runtime.closeNativeWorkbench();
+                    break;
+                case tacz::android::RefitTouchActionKind::WbSelectTab:
+                    gMod->runtime.workbenchSelectTab(act.slot);
+                    break;
+                case tacz::android::RefitTouchActionKind::WbTabPrev:
+                    gMod->runtime.workbenchStepTabPage(-1);
+                    break;
+                case tacz::android::RefitTouchActionKind::WbTabNext:
+                    gMod->runtime.workbenchStepTabPage(+1);
+                    break;
+                case tacz::android::RefitTouchActionKind::WbSelectRecipe:
+                    gMod->runtime.workbenchSelectRecipe(act.slot);
+                    break;
+                case tacz::android::RefitTouchActionKind::WbScrollUp:
+                    gMod->runtime.workbenchScrollRows(-1);
+                    break;
+                case tacz::android::RefitTouchActionKind::WbScrollDown:
+                    gMod->runtime.workbenchScrollRows(+1);
+                    break;
+                case tacz::android::RefitTouchActionKind::WbBatchMinus:
+                    gMod->runtime.workbenchStepBatch(-1);
+                    break;
+                case tacz::android::RefitTouchActionKind::WbBatchPlus:
+                    gMod->runtime.workbenchStepBatch(+1);
+                    break;
+                case tacz::android::RefitTouchActionKind::WbToggleCraftable:
+                    gMod->runtime.workbenchToggleCraftableOnly();
+                    break;
+                case tacz::android::RefitTouchActionKind::WbToggleInfo:
+                    gMod->runtime.workbenchToggleInfo();
+                    break;
+                case tacz::android::RefitTouchActionKind::WbZoomIn:
+                    gMod->runtime.workbenchStepPreviewZoom(+20);
+                    break;
+                case tacz::android::RefitTouchActionKind::WbZoomOut:
+                    gMod->runtime.workbenchStepPreviewZoom(-20);
+                    break;
+                case tacz::android::RefitTouchActionKind::WbZoomReset:
+                    gMod->runtime.workbenchStepPreviewZoom(0);
+                    break;
+                case tacz::android::RefitTouchActionKind::WbCraft:
+                    gMod->runtime.workbenchCraftSelected();
+                    break;
+                case tacz::android::RefitTouchActionKind::None:
+                    break;
+            }
+        }, act.kind >= tacz::android::RefitTouchActionKind::WbClose ?
+            tacz::android::InputDomain::Workbench : tacz::android::InputDomain::Refit,
+            200 + static_cast<int>(act.kind),
+            act.kind == tacz::android::RefitTouchActionKind::SelectSlot ||
+            act.kind == tacz::android::RefitTouchActionKind::EquipEntry ||
+            act.kind == tacz::android::RefitTouchActionKind::WbSelectTab ||
+            act.kind == tacz::android::RefitTouchActionKind::WbSelectRecipe, act.inputEpoch);
+        gMod->dirty.store(true, std::memory_order_relaxed);
+    }
+    return consumed;
 }
 
 extern "C" {
@@ -670,9 +775,6 @@ bool PLMod_Load(JavaVM* vm, const PLModInfo* info) {
     });
     gMod->runtime.setRecoilSink([](float pitchDeg, float yawDeg) {
         if (gMod) gMod->anchors.addPendingRecoil(pitchDeg, yawDeg);
-    });
-    gMod->runtime.setCommandSink([](std::string cmd) {
-        if (gMod) gMod->anchors.queueServerCommand(std::move(cmd));
     });
 
     const auto report = gMod->anchors.probe();
@@ -887,117 +989,21 @@ bool PLMod_Enable() {
         },
         [](const tacz::android::EngineAnchors::ThirdPersonItemView& view) -> bool {
             if (!gMod || !gMod->active.load(std::memory_order_acquire)) return false;
-            return gMod->runtime.prepareThirdPersonView(view.gunId, view.world, view.projection, view.handBone);
+            return gMod->runtime.prepareThirdPersonView(view.gunId, view.world, view.projection);
         }
     );
 
-    static std::atomic<bool> gTouchCbRegistered{false};
-    if (!gTouchCbRegistered.exchange(true, std::memory_order_acq_rel)) {
-        pl::input::registerTouchCallback([](const pl::input::TouchEvent& ev) -> bool {
-            if (!gMod || !gMod->active.load(std::memory_order_acquire)) return false;
-
-            const int masked=ev.action & 0xff;
-            if (masked==0 || masked==5) pollLauncherOverlayIfAttached(true);
-            if (masked==3) { gMod->hud.releaseAllButtons(); gMod->resetInputRequested.store(true); }
-            if (gMod->launcherHudEditor.load(std::memory_order_relaxed) ||
-                gMod->launcherModMenu.load(std::memory_order_relaxed)) {
-                gMod->hud.releaseAllButtons();
-                return false;
-            }
-            const bool editing = gMod->localHudEditor.load(std::memory_order_relaxed);
-            if (!editing && (gMod->inMenu.load(std::memory_order_relaxed) || !gMod->inWorld.load(std::memory_order_relaxed))) {
-                return false;
-            }
-            tacz::android::RefitTouchAction act{};
-            const bool consumed = gMod->hud.handleTouch(ev.action, ev.pointerId, ev.x, ev.y, act);
-            if (act.kind != tacz::android::RefitTouchActionKind::None && act.inputEpoch!=0) {
-                queueGameAction([act]() {
-                    if (!gMod) return;
-                switch (act.kind) {
-                    case tacz::android::RefitTouchActionKind::Close:
-                        gMod->runtime.closeRefit();
-                        break;
-                    case tacz::android::RefitTouchActionKind::UnloadGun:
-                        gMod->runtime.triggerUnload();
-                        break;
-                    case tacz::android::RefitTouchActionKind::ToggleStats:
-                        gMod->runtime.toggleRefitStats();
-                        break;
-                    case tacz::android::RefitTouchActionKind::SelectSlot:
-                        gMod->runtime.selectRefitSlot(act.slot);
-                        break;
-                    case tacz::android::RefitTouchActionKind::UnloadSlot:
-                        gMod->runtime.clearRefitAttachment();
-                        break;
-                    case tacz::android::RefitTouchActionKind::EquipEntry:
-                        gMod->runtime.equipRefitAttachment(act.slot, act.attId);
-                        break;
-                    case tacz::android::RefitTouchActionKind::PageUp:
-                        gMod->runtime.stepRefitPage(-1, act.perPage);
-                        break;
-                    case tacz::android::RefitTouchActionKind::PageDown:
-                        gMod->runtime.stepRefitPage(+1, act.perPage);
-                        break;
-                    case tacz::android::RefitTouchActionKind::WbClose:
-                        gMod->runtime.closeNativeWorkbench();
-                        break;
-                    case tacz::android::RefitTouchActionKind::WbSelectTab:
-                        gMod->runtime.workbenchSelectTab(act.slot);
-                        break;
-                    case tacz::android::RefitTouchActionKind::WbTabPrev:
-                        gMod->runtime.workbenchStepTabPage(-1);
-                        break;
-                    case tacz::android::RefitTouchActionKind::WbTabNext:
-                        gMod->runtime.workbenchStepTabPage(+1);
-                        break;
-                    case tacz::android::RefitTouchActionKind::WbSelectRecipe:
-                        gMod->runtime.workbenchSelectRecipe(act.slot);
-                        break;
-                    case tacz::android::RefitTouchActionKind::WbScrollUp:
-                        gMod->runtime.workbenchScrollRows(-1);
-                        break;
-                    case tacz::android::RefitTouchActionKind::WbScrollDown:
-                        gMod->runtime.workbenchScrollRows(+1);
-                        break;
-                    case tacz::android::RefitTouchActionKind::WbBatchMinus:
-                        gMod->runtime.workbenchStepBatch(-1);
-                        break;
-                    case tacz::android::RefitTouchActionKind::WbBatchPlus:
-                        gMod->runtime.workbenchStepBatch(+1);
-                        break;
-                    case tacz::android::RefitTouchActionKind::WbToggleCraftable:
-                        gMod->runtime.workbenchToggleCraftableOnly();
-                        break;
-                    case tacz::android::RefitTouchActionKind::WbToggleInfo:
-                        gMod->runtime.workbenchToggleInfo();
-                        break;
-                    case tacz::android::RefitTouchActionKind::WbZoomIn:
-                        gMod->runtime.workbenchStepPreviewZoom(+20);
-                        break;
-                    case tacz::android::RefitTouchActionKind::WbZoomOut:
-                        gMod->runtime.workbenchStepPreviewZoom(-20);
-                        break;
-                    case tacz::android::RefitTouchActionKind::WbZoomReset:
-                        gMod->runtime.workbenchStepPreviewZoom(0);
-                        break;
-                    case tacz::android::RefitTouchActionKind::WbCraft:
-                        gMod->runtime.workbenchCraftSelected();
-                        break;
-                    case tacz::android::RefitTouchActionKind::None:
-                        break;
-                }
-                }, act.kind >= tacz::android::RefitTouchActionKind::WbClose ?
-                    tacz::android::InputDomain::Workbench : tacz::android::InputDomain::Refit,
-                    200+int(act.kind),
-                    act.kind==tacz::android::RefitTouchActionKind::SelectSlot ||
-                    act.kind==tacz::android::RefitTouchActionKind::EquipEntry ||
-                    act.kind==tacz::android::RefitTouchActionKind::WbSelectTab ||
-                    act.kind==tacz::android::RefitTouchActionKind::WbSelectRecipe, act.inputEpoch);
-                gMod->dirty.store(true, std::memory_order_relaxed);
-            }
-            return consumed;
-        });
-        __android_log_print(ANDROID_LOG_INFO, kTag, "Registered native touchscreen callback for Refit UI");
+    const bool gameTouch = tacz::android::GameActivityTouch::install(
+        gJavaVm, gMod->anchors.gameActivityTouchTarget(), &dispatchTaCZTouch);
+    if (!gameTouch) {
+        static std::atomic<bool> fallbackRegistered{false};
+        if (!fallbackRegistered.exchange(true, std::memory_order_acq_rel)) {
+            pl::input::registerTouchCallback([](const pl::input::TouchEvent& event) {
+                if (tacz::android::GameActivityTouch::installed()) return false;
+                return dispatchTaCZTouch(event.action, event.pointerId, event.x, event.y);
+            });
+        }
+        __android_log_print(ANDROID_LOG_WARN, kTag, "GameActivity touch routing unavailable");
     }
     gMod->runtime.setBridgeActive(gMod->anchors.report().heldItemBridgeReady);
     gMod->runtime.setWorldCameraAnimAvailable(gMod->anchors.report().turnDeltaHooked);
@@ -1012,6 +1018,9 @@ bool PLMod_Enable() {
     const bool glHooked = gMod->renderer3d.installHook([]() -> tacz::android::RenderFrame3D {
         if (!gMod || !gMod->active.load(std::memory_order_acquire)) return {};
         return gMod->runtime.renderSnapshot3D(monotonicNow());
+    }, [](uint64_t epoch, glm::vec3 origin) {
+        if (gMod && gMod->active.load(std::memory_order_acquire))
+            gMod->runtime.publishMuzzle(epoch, origin, monotonicNow());
     });
 
     if (gJavaVm && !gMod->overlayPollerThread.joinable()) {
@@ -1044,7 +1053,7 @@ bool PLMod_Enable() {
     const auto& r = gMod->anchors.report();
     __android_log_print(
         ANDROID_LOG_INFO, kTag,
-        "PLMod_Enable complete (held=%d icons=%d fov=%d recoil=%d cam3d=%d crawl=%d gm=%d net=%d gl3d=%d).",
+        "PLMod_Enable complete (held=%d icons=%d fov=%d recoil=%d cam3d=%d crawl=%d gm=%d script=%d gl3d=%d).",
         r.heldItemBridgeReady ? 1 : 0,
         r.itemRendererHooked ? 1 : 0,
         r.fovHooked ? 1 : 0,
@@ -1052,7 +1061,7 @@ bool PLMod_Enable() {
         r.cameraBonesHooked ? 1 : 0,
         r.crawlBboxHooked ? 1 : 0,
         r.gameTypeReady ? 1 : 0,
-        r.packetBridgeReady ? 1 : 0,
+        r.scriptBridgeHooked ? 1 : 0,
         glHooked ? 1 : 0
     );
     return true;
@@ -1070,6 +1079,7 @@ bool PLMod_Disable() {
         gMod->overlayPollerThread.join();
     }
     gMod->creativeTabs.shutdown();
+    tacz::android::GameActivityTouch::remove(gJavaVm);
     gMod->renderer3d.removeHook();
     gMod->anchors.removeHooks();
     gMod->audio.stop();

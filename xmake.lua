@@ -1,5 +1,5 @@
 set_project("TaCZ-Bedrock-Android")
-set_version("2.0.0")
+set_version("2.1.0")
 set_allowedplats("android")
 set_allowedarchs("android|arm64-v8a")
 set_defaultmode("release")

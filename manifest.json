@@ -1,7 +1,7 @@
 {
   "type": "preload-native",
   "name": "TaCZ Bedrock Android",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "Rosa, MrPokeG, ZXW & Kaalu",
   "entry": "libtacz_bedrock.so",
   "minecraft_versions": [

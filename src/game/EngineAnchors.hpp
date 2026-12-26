@@ -26,7 +26,7 @@ struct AnchorReport {
     bool crawlBboxHooked = false;
     bool renderItemHooked = false;
     bool gameTypeReady = false;
-    bool packetBridgeReady = false;
+    bool scriptBridgeHooked = false;
     int verifiedPrologues = 0;
     int totalPrologues = 0;
 };
@@ -50,7 +50,6 @@ public:
         std::string gunId;
         glm::mat4 world{1.0f};
         glm::mat4 projection{1.0f};
-        glm::mat4 handBone{1.0f};
     };
     using ThirdPersonItemCallback = std::function<bool(const ThirdPersonItemView&)>;
 
@@ -61,9 +60,6 @@ public:
     };
 
     struct NetStats {
-        uint64_t commandsSent = 0;
-        uint64_t serverCmdsHandled = 0;
-        uint64_t scriptEventsExecuted = 0;
         uint64_t recoilApplied = 0;
         uint64_t cameraInjected = 0;
     };
@@ -92,11 +88,10 @@ public:
     void addPendingRecoil(float pitchDeg, float yawDeg);
     void clearPendingLook();
     void addPendingLook(float pitchDeg, float yawDeg);
-    void queueServerCommand(std::string command);
-    [[nodiscard]] bool consumeClientReady();
     void removeHooks();
 
     [[nodiscard]] std::string consumePendingWorkbench();
+    [[nodiscard]] void* gameActivityTouchTarget() const;
 
     struct HitFeedbackBatch {
         uint32_t hits = 0;
@@ -119,8 +114,6 @@ public:
 private:
     AnchorReport mReport{};
 };
-
-int clientSignalChannel();
 
 bool getHoleWorldBasis(glm::mat4& worldBasis, glm::vec3& camPos);
 

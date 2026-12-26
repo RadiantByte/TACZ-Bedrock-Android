@@ -1,3 +1,4 @@
+const nativeBridge = globalThis.__taczAndroidBridge_81d2b953;
 import "./ammo_storage.js";
 import { isAmmunition, isStoredItem } from "./ammunition.js";
 import "./target_cart.js";
@@ -9,7 +10,12 @@ const { world, system, EntityDamageCause, ItemStack } = MC;
 import { ActionFormData, ModalFormData, FormCancelationReason } from "@minecraft/server-ui";
 import { TACZ_RECIPES } from "./recipes.js";
 import { GUN_PROFILES } from "./gun_profiles.js";
+import { PACK_GUNS, PACK_ATTACHMENTS, PACK_AMMO } from "./pack_profiles.js";
+import { hasCreativeAmmo, selectedCreativeCaliber } from "./creative_ammo.js";
+import { updateHeldPresentation, forgetHeldPresentation, playGunAction, toggleSling, setGunStance, shotOrigin } from "./gun_presentation.js";
 import { hitTarget, registerTarget, toggleTarget } from "./target.js";
+
+delete globalThis.__taczAndroidBridge_81d2b953;
 
 const MAX_ACTIVE_BULLETS = 160;
 const TICK_DT = 0.05;
@@ -27,18 +33,23 @@ const defaultOptions = Object.freeze({
     hitMarkerEnable: true,
     killAmountEnable: true,
     thermalView: false,
-    channel: 0,
     native: false
 });
 const optionsByPlayer = new Map();
 const workbenchSessions = new Map();
+const gunProfile = id => typeof id === "string" && Object.hasOwn(GUN_PROFILES, id)
+    ? (PACK_GUNS[id] ?? GUN_PROFILES[id]) : PACK_GUNS[id];
+const itemForAmmo = id => {
+    if (!id) return "";
+    const [namespace, path] = id.includes(":") ? id.split(":") : ["tacz", id];
+    return namespace + ":ammo_" + path;
+};
+const ammoIds = Object.keys(PACK_AMMO).concat(TACZ_RECIPES.ammo.map(recipe => recipe.id));
 const optionsFor = (player) => optionsByPlayer.get(player?.id) ?? defaultOptions;
 
-function notifyNative(player, token, channel = optionsFor(player).channel) {
-    if (!channel || !/^[a-z0-9_-]+$/.test(token)) return false;
-    try {
-        return player.dimension.runCommand(`scriptevent tacz:client_${channel}_${token} 1`).successCount > 0;
-    } catch { return false; }
+function notifyNative(player, token) {
+    try { return nativeBridge?.(player.id, token) === true; }
+    catch { return false; }
 }
 
 const bullets = [];
@@ -288,28 +299,9 @@ function normalize(v) {
     return { x: v.x / len, y: v.y / len, z: v.z / len };
 }
 
-function applySpread(dir, spreadDeg) {
-    if (!Number.isFinite(spreadDeg) || spreadDeg <= 0.001) return dir;
-    const up = Math.abs(dir.y) > 0.96 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 };
-    const right = normalize({
-        x: dir.y * up.z - dir.z * up.y,
-        y: dir.z * up.x - dir.x * up.z,
-        z: dir.x * up.y - dir.y * up.x,
-    });
-    const orthoUp = {
-        x: right.y * dir.z - right.z * dir.y,
-        y: right.z * dir.x - right.x * dir.z,
-        z: right.x * dir.y - right.y * dir.x,
-    };
-    const angle = Math.random() * Math.PI * 2.0;
-    const radius = Math.tan(((Math.random() + Math.random()) * 0.5) * spreadDeg * DEG_TO_RAD);
-    const sx = Math.cos(angle) * radius;
-    const sy = Math.sin(angle) * radius;
-    return normalize({
-        x: dir.x + right.x * sx + orthoUp.x * sy,
-        y: dir.y + right.y * sx + orthoUp.y * sy,
-        z: dir.z + right.z * sx + orthoUp.z * sy,
-    });
+function applySpread(view, spread) {
+    const jitter = () => 0.0172275 * spread * (Math.random() - Math.random());
+    return { x: view.x + jitter(), y: view.y + jitter(), z: view.z + jitter() };
 }
 
 function safeParticle(dim, id, pos) {
@@ -477,38 +469,28 @@ function applyBulletDamageNow(target, shooter, dmg, armorIgnore, headshot, hitPo
     const hpBefore = readHealth(target);
     const wasAlive = hpBefore === null || hpBefore > 0;
     const validShooter = isEntityValid(shooter);
-    const projOpts = validShooter
-        ? { cause: EntityDamageCause.projectile, damagingEntity: shooter }
-        : { cause: EntityDamageCause.projectile };
-    const ovOpts = validShooter
-        ? { cause: EntityDamageCause.override, damagingEntity: shooter }
-        : { cause: EntityDamageCause.override };
+    const source = validShooter ? { damagingEntity: shooter } : {};
+    const normalCause = validShooter ? EntityDamageCause.entityAttack : EntityDamageCause.projectile;
+    const normalDamage = amount => target.applyDamage(amount, { cause: normalCause, ...source });
 
     let applied = false;
     try {
-        if (armorIgnore >= 0.99) {
-            applied = target.applyDamage(dmg, ovOpts);
-        } else if (armorIgnore > 0.01) {
-            const pierceDmg = dmg * armorIgnore;
-            const normDmg = dmg - pierceDmg;
-            let normOk = false;
-            if (normDmg > 0.05) {
-                normOk = target.applyDamage(normDmg, projOpts);
-                applied = normOk || applied;
+        if (armorIgnore >= 0.99 && !validShooter) {
+            applied = target.applyDamage(dmg, { cause: EntityDamageCause.override });
+        } else if (armorIgnore > 0.01 && validShooter && (hpBefore === null || dmg < hpBefore)) {
+            const pierce = dmg * Math.min(1, armorIgnore);
+            const normal = dmg - pierce;
+            if (normal > 0.05) applied = normalDamage(normal);
+            if (isEntityValid(target) && (readHealth(target) ?? 1) > 0) {
+                const rest = applied ? pierce : dmg;
+                applied = target.applyDamage(rest, { cause: EntityDamageCause.override, ...source }) || applied;
             }
-            const rem = normOk ? pierceDmg : dmg;
-            applied = target.applyDamage(rem, ovOpts) || applied;
         } else {
-            applied = target.applyDamage(dmg, projOpts);
-            if (!applied && wasAlive && isEntityValid(target)) {
-                applied = target.applyDamage(dmg, ovOpts);
-            }
+            applied = normalDamage(dmg);
         }
     } catch {
-        try {
-            applied = target.applyDamage(dmg, { cause: EntityDamageCause.override });
-        } catch {
-            applied = false;
+        if (!applied && isEntityValid(target)) {
+            try { applied = normalDamage(dmg); } catch {}
         }
     }
 
@@ -857,11 +839,13 @@ function stepBullet(b, hitBatch) {
 
     b.pos = { x: start.x + stepX, y: start.y + stepY, z: start.z + stepZ };
     b.distance += segLen;
-    const drag = 1 - b.friction;
+    let water = false;
+    try { water = b.dim.getBlock(start)?.typeId === "minecraft:water"; } catch {}
+    const drag = water ? 0.6 : 1 - b.friction;
     b.vel.x *= drag;
-    b.vel.y = b.vel.y * drag - b.grav * 20.0 * TICK_DT;
+    b.vel.y = b.vel.y * drag - b.grav * (water ? 12 : 20);
     b.vel.z *= drag;
-    return true;
+    return b.age < b.life - 1;
 }
 
 system.runInterval(() => {
@@ -877,16 +861,6 @@ system.runInterval(() => {
     bullets.length = write;
     flushHitBatch(batch);
 }, 1);
-
-const eyeTrack = new Map();
-system.runInterval(() => {
-    eyeTrack.clear();
-    for (const pl of world.getPlayers()) {
-        try { eyeTrack.set(pl.id, pl.getHeadLocation()); } catch {              }
-    }
-}, 1);
-
-
 
 system.runInterval(() => {
     let enabled = false;
@@ -904,30 +878,31 @@ system.runInterval(() => {
             const length = Math.hypot(direction.x, direction.z);
             if (length < 0.0001) continue;
             const rx = -direction.z / length, rz = direction.x / length;
-            const ux = -rz * direction.y, uy = rz * direction.x - rx * direction.z, uz = rx * direction.y;
-            let sent = 0;
-            const entities = dimension.getEntities({ location: eye, maxDistance: 48, closest: 48 });
+            const ux = -rz * direction.y, uy = length, uz = rx * direction.y;
+            const visible = [];
+            const entities = dimension.getEntities({ location: eye, maxDistance: 48, closest: 28 });
             for (const entity of entities) {
-                if (sent >= 12) break;
+                if (visible.length >= 8) break;
                 if (entity.id === player.id || !isDamageableTarget(entity)) continue;
-                const {x, y, z} = entity.location;
-                const dx = x - eye.x, dy = y + 0.85 - eye.y, dz = z - eye.z;
+                let box;
+                try { box = entity.getAABB(); } catch { continue; }
+                const dx = box.center.x - eye.x, dy = box.center.y - eye.y, dz = box.center.z - eye.z;
+                const z = dx * direction.x + dy * direction.y + dz * direction.z;
+                if (z <= 0.5) continue;
+                const screenX = (dx * rx + dz * rz) / z;
+                const screenY = (dx * ux + dy * uy + dz * uz) / z;
+                if (Math.abs(screenX) > 0.6 || Math.abs(screenY) > 0.6) continue;
                 const distance = Math.hypot(dx, dy, dz);
-                if (distance < 1.2) continue;
-                const at = (dx * direction.x + dy * direction.y + dz * direction.z) / distance;
-                if (at < 0.25) continue;
-                const screenX = (dx * rx + dz * rz) / (distance * at);
-                const screenY = (dx * ux + dy * uy + dz * uz) / (distance * at);
-                if (Math.abs(screenX) > 1.5 || Math.abs(screenY) > 1.5) continue;
-                const ray = {x: dx / distance, y: dy / distance, z: dz / distance};
-                if (dimension.getBlockFromRay(eye, ray, {maxDistance: distance - 0.8})) continue;
-                const size = Math.max(0.02, Math.min(0.3, 0.9 / distance));
-                const sizes = [screenX, screenY, size * 0.75, size].map(value => Math.round(value * 1000));
-                if (notifyNative(player, "heat_" + sizes.join("_"))) ++sent;
+                const ray = { x: dx / distance, y: dy / distance, z: dz / distance };
+                const halfWidth = (Math.abs(rx) * box.extent.x + Math.abs(rz) * box.extent.z) / z;
+                const front = Math.min(.6, Math.max(box.extent.x, box.extent.z));
+                if (dimension.getBlockFromRay(eye, ray, { maxDistance: Math.max(.01, distance - front) })) continue;
+                visible.push(screenX, screenY, halfWidth, box.extent.y / z);
             }
+            notifyNative(player, "heat_batch_" + visible.map(v => Math.round(v * 1000)).join("_"));
         } catch {}
     }
-}, 5);
+}, 4);
 
 const WORKBENCH_META = {
     "tacz:gun_smith_table": {
@@ -1197,7 +1172,7 @@ async function openAmmoBoxMenu(player) {
     if (inv) {
         for (let s = 0; s < Math.min(36, inv.size); s++) {
             const it = inv.getItem(s);
-            if (it && typeof it.typeId === "string" && it.typeId.startsWith("tacz:ammo_")) {
+            if (it && isAmmunition(it.typeId)) {
                 invAmmoTotal += it.amount;
             }
         }
@@ -1378,6 +1353,11 @@ try {
                     handleAmmoBoxUse(e.source);
                 },
             });
+            ev.itemComponentRegistry?.registerCustomComponent("tacz:creative_ammo_box_item", {
+                onUse(e) {
+                    selectedCreativeCaliber(e.source, e.itemStack, ammoIds);
+                },
+            });
         } catch {
 
         }
@@ -1449,64 +1429,104 @@ try {
 
 function normalizeAttTypeId(token) {
     if (!token || token === "none") return "";
-    const low = token.trim().toLowerCase();
-    const path = low.includes(":") ? low.split(":").pop() : low;
-    return path.startsWith("att_") ? `tacz:${path}` : `tacz:att_${path}`;
+    const [ns, path] = (token.includes(":") ? token : "tacz:" + token).toLowerCase().split(":");
+    if (!/^[a-z0-9_]+$/.test(ns) || !/^[a-z0-9_./-]+$/.test(path)) return "";
+    return ns + ":" + (path.startsWith("att_") ? path : "att_" + path);
 }
 
-const fireLimiter = new Map();
+const loadedKey = "tacz:loaded";
+const instanceKey = "tacz:gun_instance";
 
-function consumeShotRound(player, inventory, profile, cfg) {
-    if (profile.infinite || !profile.ammo) return true;
-    if (String(player.getGameMode()).toLowerCase() === "creative" && !cfg.creativeConsumeAmmo) return true;
-    const id = `tacz:ammo_${profile.ammo}`;
-    let hasBox = false;
-    for (let slot = 0; slot < Math.min(inventory.size, 36); ++slot) {
+function magazineLimit(profile, slots) {
+    const level = PACK_ATTACHMENTS[slots[5]]?.magLevel || 0;
+    const capacity = profile.extendedCapacity?.[level - 1] ?? profile.capacity;
+    return Math.max(1, Math.trunc(capacity || 30)) + (profile.chamber ? 1 : 0);
+}
+
+function loadedRounds(gun, limit) {
+    const saved = gun.getDynamicProperty(loadedKey);
+    if (saved === undefined) return limit;
+    const value = Number(saved);
+    return Number.isSafeInteger(value) && value > 0 ? Math.min(value, limit) : 0;
+}
+
+function identifyGun(player, gun) {
+    if (!gun.getDynamicProperty(instanceKey)) {
+        gun.setDynamicProperty(instanceKey, `${player.id}_${system.currentTick}_${++nextGunInstance}_${Math.random().toString(36).slice(2)}`);
+    }
+}
+
+function saveRounds(player, inventory, gun, count) {
+    const slot = player.selectedSlotIndex;
+    if (gun.getDynamicProperty(instanceKey)) {
+        inventory.getSlot(slot).setDynamicProperty(loadedKey, String(count));
+    } else {
+        identifyGun(player, gun);
+        gun.setDynamicProperty(loadedKey, String(count));
+        inventory.setItem(slot, gun);
+    }
+}
+
+function takeReserve(player, inventory, profile, count, commit) {
+    const id = itemForAmmo(profile.ammo);
+    const creative = player.getGameMode() === MC.GameMode.Creative;
+    if (!id || profile.infinite || (creative && (!optionsFor(player).creativeConsumeAmmo || hasCreativeAmmo(inventory, id)))) {
+        commit(count);
+        return true;
+    }
+    let remaining = count, hasBox = false;
+    const changes = [];
+    for (let slot = 0; remaining && slot < Math.min(inventory.size, 36); ++slot) {
         const stack = inventory.getItem(slot);
         if (!stack) continue;
         if (stack.typeId === "tacz:ammo_box") hasBox = true;
         if (stack.typeId !== id) continue;
-        if (stack.amount === 1) inventory.setItem(slot, undefined);
-        else {
-            stack.amount -= 1;
-            inventory.setItem(slot, stack);
-        }
-        return true;
+        const used = Math.min(remaining, stack.amount);
+        changes.push({slot, stack, used});
+        remaining -= used;
     }
-    if (!hasBox) return false;
-    const stored = readAmmoBox(player);
-    if (!(stored[id] > 0)) return false;
-    stored[id] -= 1;
-    writeAmmoBox(player, stored);
-    return true;
+    const stored = hasBox && remaining ? readAmmoBox(player) : undefined;
+    const boxed = Math.min(remaining, Math.max(0, Math.trunc(Number(stored?.[id]) || 0)));
+    remaining -= boxed;
+    if (remaining === count) return false;
+    let applied = 0, boxChanged = false;
+    try {
+        for (const {slot, stack, used} of changes) {
+            const rest = used < stack.amount ? stack.clone() : undefined;
+            if (rest) rest.amount -= used;
+            inventory.setItem(slot, rest);
+            ++applied;
+        }
+        if (boxed) {
+            player.setDynamicProperty(AMMO_BOX_PROP, JSON.stringify({...stored, [id]: stored[id] - boxed}));
+            boxChanged = true;
+        }
+        commit(count - remaining);
+        if (boxed) notifyNative(player, "box_" + (stored[id] - boxed) + "_" + profile.ammo);
+        return true;
+    } catch (error) {
+        if (boxChanged) player.setDynamicProperty(AMMO_BOX_PROP, JSON.stringify(stored));
+        for (let i = 0; i < applied; ++i) inventory.setItem(changes[i].slot, changes[i].stack);
+        throw error;
+    }
 }
 
-function sightDirection(dim, eye, view, profile, speed) {
-    const range = Math.min(64, Math.max(speed * TICK_DT, 32));
-    const drag = 1 - profile.friction;
-    let distance = range;
-    try {
-        const hit = dim.getBlockFromRay(eye, view, {maxDistance: range});
-        if (hit) {
-            const p = hit.block.location;
-            const f = blockFacePoint(hit, String(hit.face || holeFaceOf(hit.faceLocation)).toLowerCase());
-            distance = Math.min(range, Math.max(0, Math.hypot(p.x + f.x - eye.x, p.y + f.y - eye.y, p.z + f.z - eye.z)));
-        }
-    } catch {}
+function feedGun(player, inventory, held, profile, requested) {
+    if (profile.inventoryFeed || profile.infinite || !Number.isSafeInteger(requested) || requested <= 0) return;
+    const limit = magazineLimit(profile, readInstalled(held));
+    const loaded = loadedRounds(held, limit);
+    const needed = Math.min(requested, limit - loaded);
+    if (needed > 0) takeReserve(player, inventory, profile, needed,
+        fed => saveRounds(player, inventory, held, loaded + fed));
+}
 
-    let advance = 0;
-    let horizontal = speed * TICK_DT;
-    let drop = 0;
-    let falling = 0;
-    const gravityStep = profile.gravity * TICK_DT;
-    for (let tick = 0; tick < 8 && horizontal > 0.01 && advance < distance; ++tick) {
-        const segment = Math.min(1, (distance - advance) / horizontal);
-        drop += falling * segment;
-        advance += horizontal * segment;
-        horizontal *= drag;
-        falling = falling * drag + gravityStep;
-    }
-    return advance > 0 && drop > 0 ? normalize({x: view.x, y: view.y + Math.min(0.06, drop / advance), z: view.z}) : view;
+function consumeShotRound(player, inventory, held, profile, slots) {
+    if (profile.infinite) return true;
+    if (profile.inventoryFeed) return takeReserve(player, inventory, profile, 1, () => {});
+    const loaded = loadedRounds(held, magazineLimit(profile, slots));
+    if (loaded <= 0) return false;
+    saveRounds(player, inventory, held, loaded - 1);
+    return true;
 }
 
 function shotDirection(server, pitch, yaw) {
@@ -1519,54 +1539,116 @@ function shotDirection(server, pitch, yaw) {
     return agreement >= 0.99756 ? client : server;
 }
 
-function fireGun(player, aim, requestedGun, pitch, yaw) {
-    if (!isEntityValid(player) || String(player.getGameMode()).toLowerCase() === "spectator") return;
+function muzzleForShot(dim, eye, view, rightOffset, upOffset, reach) {
+    const flat = Math.hypot(view.x, view.z);
+    const right = flat > 0.001 ? { x: -view.z / flat, z: view.x / flat } : { x: -1, z: 0 };
+    const up = { x: -right.z * view.y, y: flat, z: right.x * view.y };
+    const bounded = (v, def, min, max) => Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : def;
+    const transform = (x, y, z) => ({
+        x: right.x * x + up.x * y + view.x * z,
+        y: up.y * y + view.y * z,
+        z: right.z * x + up.z * y + view.z * z
+    });
+    const offset = transform(bounded(rightOffset, 0.17, -0.6, 0.6),
+        bounded(upOffset, -0.13, -0.7, 0.5), bounded(reach, 0.6, 0.1, 1.6));
+    const length = Math.hypot(offset.x, offset.y, offset.z);
+    let travel = length;
+    if (length > 0.001) {
+        const ray = normalize(offset);
+        let hit;
+        try { hit = dim.getBlockFromRay(eye, ray, { maxDistance: length }); }
+        catch { travel = 0; }
+        if (hit) {
+            const xyz = hit.block.location, face = hit.faceLocation;
+            if (face) travel = Math.max(0, Math.hypot(xyz.x + face.x - eye.x,
+                xyz.y + face.y - eye.y, xyz.z + face.z - eye.z) - 0.015);
+            else travel = 0;
+        }
+    }
+    const scale = length > 0 ? Math.min(1, travel / length) : 0;
+    return { pos: { x: eye.x + offset.x * scale, y: eye.y + offset.y * scale, z: eye.z + offset.z * scale } };
+}
+
+function fireGun(player, aim, requestedGun, pitch, yaw, mode, mx, my, mz, jitter, velocity, flash) {
+    if (!isEntityValid(player) || player.getGameMode() === MC.GameMode.Spectator) return;
     const inventory = player.getComponent("minecraft:inventory")?.container;
     const held = inventory?.getItem(player.selectedSlotIndex);
-    const profile = held && held.typeId === requestedGun && GUN_PROFILES[held.typeId];
+    const profile = held?.typeId === requestedGun && gunProfile(requestedGun);
     if (!profile) return;
     const cfg = optionsFor(player);
-    const tick = system.currentTick;
-    const state = fireLimiter.get(player.id) ?? { tick, time: 1 };
-    const step = Math.max(0.35, 1200 / Math.max(1, profile.rpm));
-    const budget = Math.min(Math.max(2, step), state.time + tick - state.tick);
-    if (budget < step && fireLimiter.has(player.id)) return;
-    if (!consumeShotRound(player, inventory, profile, cfg)) return;
-    fireLimiter.set(player.id, { tick, time: Math.max(0, budget - step) });
+    const modeId = mode === 2 ? "burst" : (mode === 1 ? "auto" : "semi");
+    if (profile.fireModes && !profile.fireModes.includes(modeId)) return;
+    const adjustment = profile.modes?.[modeId] ?? {};
+    const slots = readInstalled(held);
+    const attachments = slots.map(id => Object.hasOwn(PACK_ATTACHMENTS, id) ? PACK_ATTACHMENTS[id] : undefined);
+    const value = (base, key) => {
+        let addition = 0, percent = 0, multiplier = 1;
+        for (const attachment of attachments) {
+            const property = attachment?.stats?.[key];
+            if (typeof property === "number") addition += property;
+            else if (property) {
+                addition += property.addend ?? 0;
+                percent += property.percent ?? 0;
+                multiplier *= property.multiplier ?? 1;
+            }
+        }
+        return (base + addition) * (1 + percent) * multiplier;
+    };
+    if (!consumeShotRound(player, inventory, held, profile, slots)) return;
+    playGunAction(player, "fire", requestedGun);
 
     const dim = player.dimension;
     const eye = player.getHeadLocation();
     const view = shotDirection(normalize(player.getViewDirection()), pitch, yaw);
-    const count = Math.max(1, Math.min(24, profile.pellets));
-    const precise = aim >= 0.85 && count === 1;
-    const spread = profile.hip + (profile.ads - profile.hip) * aim;
+    const origin = shotOrigin(player, eye);
+    const sampled = Array.isArray(jitter) && jitter.length >= 3 && jitter.length <= 72 &&
+        jitter.length % 3 === 0 && jitter.every(v => Number.isFinite(v) && Math.abs(v) <= 0.311);
+    const count = sampled ? jitter.length / 3 : Math.max(1, Math.min(24, profile.pellets));
+    const hip = value(profile.hip + (adjustment.hip ?? 0), "inaccuracy");
+    const ads = value(profile.ads + (adjustment.ads ?? 0), "aim_inaccuracy");
+    const spread = Math.min(18, hip + (ads - hip) * aim);
     const batch = new Map();
-    const speed = Math.min(600, profile.speed);
-    const sight = precise ? sightDirection(dim, eye, view, profile, speed) : view;
-    const life = Math.max(1, Math.min(160, Math.round(profile.life * 20)));
+    const speed = sampled && Number.isFinite(velocity) && velocity > 0 && velocity <= 3600 ? velocity :
+        Math.max(0.01, Math.min(3600, 2 * value(profile.speed + (adjustment.speed ?? 0), "ammo_speed")));
+    const life = Math.max(1, Math.min(160, Math.floor(profile.life * 20)));
     const fuse = Math.max(1, Math.round((profile.fuse ?? 0) * 20));
-    safeParticle(dim, "tacz:muzzle_puff", { x: eye.x + view.x * 0.45, y: eye.y + view.y * 0.45 - 0.05, z: eye.z + view.z * 0.45 });
+    const muzzle = muzzleForShot(dim, eye, view, mx, my, mz);
+    const installed = slots[1];
+    const silenced = !!attachments[1]?.silenced || !!installed?.includes("silencer") ||
+        !!profile.silenced;
+    if (flash !== 0 && !silenced) safeParticle(dim, "tacz:muzzle_puff", muzzle.pos);
     if (cfg.soundAlertDistance > 0) {
         try {
-            const sound = `tacz.shoot.${held.typeId.slice(5)}`;
+            const sound = (silenced ? profile.silenceSound : profile.shotSound) ??
+                `tacz.${silenced ? "silence" : "shoot"}.${held.typeId.slice(5)}`;
             for (const viewer of dim.getPlayers({ location: eye, maxDistance: cfg.soundAlertDistance })) {
-                if (viewer.id !== player.id) viewer.playSound(sound, { location: eye });
+                if (viewer.id !== player.id) viewer.playSound(sound, { location: muzzle.pos });
             }
         } catch {}
     }
 
+    const damage = Math.max(0, value(profile.damage + (adjustment.damage ?? 0), "damage"));
+    const pierce = Math.max(1, Math.min(12, Math.round(value(profile.pierce, "pierce"))));
+    const headshot = value(profile.headshot + (adjustment.headshot ?? 0), "head_shot");
+    const armorIgnore = Math.max(0, Math.min(1, value(profile.armor + (adjustment.armor ?? 0), "armor_ignore")));
+    const knockback = value(profile.knockback + (adjustment.knockback ?? 0), "knockback");
+    const igniteBlock = cfg.igniteBlock && (profile.igniteBlock === true || attachments.some(a => a?.igniteBlock === true));
+    const igniteEntity = cfg.igniteEntity && (profile.igniteEntity === true || attachments.some(a => a?.igniteEntity === true));
     for (let i = 0; i < count; ++i) {
-        const dir = precise ? sight : applySpread(view, spread);
+        const dir = sampled ? { x: view.x + jitter[3*i], y: view.y + jitter[3*i+1], z: view.z + jitter[3*i+2] }
+            : applySpread(view, Math.max(0, spread));
         const bullet = {
             dim, shooter: player, shooterId: player.id, sweep: count === 1,
-            pos: eye,
+            pos: origin,
             vel: { x: dir.x * speed, y: dir.y * speed, z: dir.z * speed },
-            dmg: profile.damage / count, baseDamage: profile.damage, falloff: profile.falloff, distance: 0,
-            grav: profile.gravity, friction: profile.friction, life, fuse, pierceLeft: profile.pierce,
-            hsMult: profile.headshot, explRad: profile.radius, breaksBlocks: profile.breaks && cfg.explosiveBreaksBlocks,
+            dmg: damage / count, baseDamage: profile.damage, falloff: profile.falloff, distance: 0,
+            grav: profile.gravity, friction: profile.friction, life, fuse, pierceLeft: pierce,
+            hsMult: headshot,
+            explRad: profile.radius, breaksBlocks: profile.breaks && cfg.explosiveBreaksBlocks,
             destroyGlass: cfg.destroyGlass,
-            igniteBlock: profile.igniteBlock && cfg.igniteBlock, igniteEntity: profile.igniteEntity && cfg.igniteEntity,
-            armorIgn: profile.armor, kb: profile.knockback, age: 0, hitIds: new Set()
+            igniteBlock, igniteEntity,
+            armorIgn: armorIgnore,
+            kb: knockback, age: 0, hitIds: new Set()
         };
         if (stepBullet(bullet, batch)) {
             if (bullets.length >= MAX_ACTIVE_BULLETS) bullets.shift();
@@ -1580,9 +1662,10 @@ const meleeLimiter = new Map();
 
 function meleeWithGun(shooter, expected) {
     const held = shooter.getComponent("minecraft:inventory")?.container?.getItem(shooter.selectedSlotIndex);
-    const data = held?.typeId === expected && GUN_PROFILES[held.typeId]?.melee;
+    const data = held?.typeId === expected && gunProfile(held.typeId)?.melee;
     if (!data || system.currentTick - (meleeLimiter.get(shooter.id) ?? -100) < data.cooldown) return;
     meleeLimiter.set(shooter.id, system.currentTick);
+    playGunAction(shooter, "melee", expected);
     const {dimension: dim} = shooter;
     const {damage: dmg, range, knockback: kb} = data;
         const eye = shooter.getHeadLocation();
@@ -1635,26 +1718,37 @@ function meleeWithGun(shooter, expected) {
 
 const slotTags = ["scope", "muzzle", "stock", "grip", "laser", "extended_mag"];
 const installedTags = "tacz:installed_attachments";
+let nextGunInstance = 0;
+
+function readInstalled(item) {
+    const saved = item.getDynamicProperty(installedTags);
+    if (typeof saved !== "string") return [];
+    if (!saved.startsWith("{")) return saved.split(",", slotTags.length);
+    try {
+        const legacy = JSON.parse(saved);
+        return slotTags.map((_, i) => typeof legacy[i] === "string" ? legacy[i] : "");
+    } catch { return []; }
+}
 
 function changeAttachment(player, expectedGun, slot, token) {
-    if (isCreativeOrSpec(player) || !Number.isInteger(slot) || !slotTags[slot]) return;
+    if (!Number.isInteger(slot) || !slotTags[slot]) return;
+    const creative = player.getGameMode() === MC.GameMode.Creative;
     const inventory = player.getComponent("minecraft:inventory")?.container;
     const hand = player.selectedSlotIndex;
     const gun = inventory?.getItem(hand);
-    if (!gun || gun.typeId !== expectedGun || !GUN_PROFILES[expectedGun]) return;
+    if (!gun || gun.typeId !== expectedGun || !gunProfile(expectedGun)) return;
     const desired = normalizeAttTypeId(token);
     if (!desired && token !== "none") return;
-    let slots = {};
-    const saved = gun.getDynamicProperty(installedTags);
-    if (typeof saved === "string") {
-        const stored = JSON.parse(saved);
-        if (stored && typeof stored === "object" && !Array.isArray(stored)) slots = stored;
+    if (desired) {
+        const def = MC.ItemTypes.get(desired);
+        if (!def || !new ItemStack(def).hasTag("tacz:att_" + slotTags[slot])) return;
     }
+    const slots = readInstalled(gun);
     const previous = slots[slot];
     if (previous === desired || (!previous && !desired)) return;
 
     let source = -1, part;
-    if (desired) {
+    if (desired && !creative) {
         for (let i = 0; i < Math.min(36, inventory.size); ++i) {
             const item = inventory.getItem(i);
             if (item?.typeId === desired && item.hasTag("tacz:att_" + slotTags[slot])) {
@@ -1664,11 +1758,17 @@ function changeAttachment(player, expectedGun, slot, token) {
             }
         }
         if (!part) return;
-        slots[slot] = desired;
-    } else delete slots[slot];
+    }
+    const profile = gunProfile(expectedGun);
+    const before = loadedRounds(gun, magazineLimit(profile, slots));
+    slots[slot] = desired;
 
     const updated = gun.clone();
-    updated.setDynamicProperty(installedTags, JSON.stringify(slots));
+    updated.setDynamicProperty(installedTags, slots.join(","));
+    identifyGun(player, updated);
+    if (!profile.inventoryFeed && !profile.infinite) {
+        updated.setDynamicProperty(loadedKey, String(Math.min(before, magazineLimit(profile, slots))));
+    }
     if (part) {
         if (part.amount === 1) inventory.setItem(source, undefined);
         else {
@@ -1682,7 +1782,7 @@ function changeAttachment(player, expectedGun, slot, token) {
         if (part) inventory.setItem(source, part);
         throw error;
     }
-    if (previous && MC.ItemTypes.get(previous)) giveOrDropItem(player, previous, 1);
+    if (!creative && previous && MC.ItemTypes.get(previous)) giveOrDropItem(player, previous, 1);
 }
 
 function craftAtWorkbench(player, kind, result, batches) {
@@ -1700,65 +1800,79 @@ function craftAtWorkbench(player, kind, result, batches) {
     player.playSound("smithing_table.use");
 }
 
-function setOptions(player, channel, flags, sound, target, reset) {
-    if (!Number.isInteger(channel) || channel <= 0) return;
+function setOptions(player, flags, sound, target, reset) {
     const arg = (value, low, high, fallback) => Number.isFinite(value) ? Math.max(low, Math.min(high, value)) : fallback;
-    const old = optionsByPlayer.get(player.id);
-    const cfg = {
-        channel, native: old?.channel === channel && old.native,
+    optionsByPlayer.set(player.id, {
+        native: true,
         destroyGlass: !!(flags & 1), explosiveBreaksBlocks: !!(flags & 2),
         igniteBlock: !!(flags & 4), igniteEntity: !!(flags & 8), creativeConsumeAmmo: !!(flags & 16),
         hitMarkerEnable: !!(flags & 32), killAmountEnable: !!(flags & 64), thermalView: !!(flags & 128),
         soundAlertDistance: arg(sound, 0, 128, 64),
         targetSoundDistance: arg(target, 16, 256, 128),
         damageCounterResetSec: arg(reset, 1, 30, 5)
-    };
-    optionsByPlayer.set(player.id, cfg);
-    if (!cfg.native) notifyNative(player, "ready", channel);
+    });
 }
 
-system.beforeEvents.startup.subscribe(({customCommandRegistry}) => {
-    const types = MC.CustomCommandParamType;
-    const int = name => ({name, type: types.Integer});
-    const str = name => ({name, type: types.String});
-    function register(name, description, parameters, callback, requiresGun = false, optional = false) {
-        customCommandRegistry.registerCommand({
-            name: "tacz:" + name, description, permissionLevel: MC.CommandPermissionLevel.Any,
-            cheatsRequired: false, [optional ? "optionalParameters" : "mandatoryParameters"]: parameters
-        }, (origin, ...args) => {
-            const player = origin.sourceEntity;
-            if (!isEntityValid(player) || player.typeId !== "minecraft:player") return;
-            const item = requiresGun ? player.getComponent("minecraft:inventory")?.container?.getItem(player.selectedSlotIndex) : undefined;
-            if (requiresGun && !GUN_PROFILES[item?.typeId]) return;
-            system.run(() => {
-                try {
-                    if (isEntityValid(player) && String(player.getGameMode()).toLowerCase() !== "spectator") {
-                        callback(player, item?.typeId, ...args);
-                    }
-                } catch {}
-            });
-        });
+function applyNativeAction(player, [action, args, expectedHeld]) {
+    switch (action) {
+        case "preferences": setOptions(player, ...args); return;
+        case "craft": craftAtWorkbench(player, ...args); return;
+        case "sling": toggleSling(player); return;
     }
+    if (!expectedHeld) return;
+    const [slot, gun, instance] = expectedHeld;
+    if (player.selectedSlotIndex !== slot || !gunProfile(gun)) return;
+    const inventory = player.getComponent("minecraft:inventory")?.container;
+    const held = inventory?.getItem(slot);
+    if (held?.typeId !== gun) return;
+    if (instance && held.getDynamicProperty("tacz:gun_instance") !== instance) return;
+    switch (action) {
+        case "stance": {
+            setGunStance(player, gun, ...args);
+            const profile = gunProfile(gun);
+            if (!profile.inventoryFeed && !profile.infinite && held.getDynamicProperty(loadedKey) === undefined) {
+                saveRounds(player, inventory, held, magazineLimit(profile, readInstalled(held)));
+            }
+            if (profile.ammo) {
+                const stored = readAmmoBox(player)[itemForAmmo(profile.ammo)] || 0;
+                notifyNative(player, "box_" + stored + "_" + profile.ammo);
+            }
+            break;
+        }
+        case "fire": {
+            const [aim, ...ballistics] = args;
+            fireGun(player, Math.max(0, Math.min(1, Number(aim) || 0)), gun, ...ballistics);
+            break;
+        }
+        case "feed": feedGun(player, inventory, held, gunProfile(gun), args[0]); break;
+        case "unload": saveRounds(player, inventory, held, 0); break;
+        case "reload": playGunAction(player, "reload", gun); break;
+        case "melee": meleeWithGun(player, gun); break;
+        case "refit": changeAttachment(player, gun, ...args); break;
+    }
+}
 
-    const float = name => ({name, type: types.Float});
-    register("firegun", "Fire the held TaCZ gun", [float("aim"), float("pitch"), float("yaw")],
-        (player, gun, aim, pitch, yaw) => fireGun(player, Math.max(0, Math.min(1, Number(aim) || 0)), gun, pitch, yaw), true, true);
-    register("melee", "Use the held TaCZ gun to strike", [], meleeWithGun, true);
-    register("refit", "Change an attachment on the held gun", [int("slot"), str("attachment")], changeAttachment, true);
-    register("craft", "Craft at the active TaCZ workbench", [str("workbench"), str("item"), int("count")],
-        (player, _, workbench, result, count) => craftAtWorkbench(player, workbench, result, count));
-    register("preferences", "Set TaCZ preferences for this player", [int("channel"), int("options"), int("gun_sound"), int("target_sound"), int("target_reset")],
-        (player, _, ...options) => setOptions(player, ...options));
-    register("ready", "Connect the local TaCZ display", [int("channel")], (player, _, channel) => {
-        const cfg = optionsByPlayer.get(player.id);
-        if (cfg?.channel === channel) cfg.native = true;
-    });
-});
+if (typeof nativeBridge === "function") system.runInterval(() => {
+    const pending = nativeBridge();
+    if (typeof pending !== "string") return;
+    try {
+        const [id, actions] = JSON.parse(pending);
+        const player = world.getEntity(id);
+        if (!isEntityValid(player) || player.typeId !== "minecraft:player" ||
+            player.getGameMode() === MC.GameMode.Spectator) return;
+        for (const action of actions) {
+            try { applyNativeAction(player, action); }
+            catch (error) { console.warn("TaCZ " + action[0] + ": " + error); }
+        }
+    } catch (error) { console.warn("TaCZ behavior bridge: " + error); }
+}, 1);
 
 world.afterEvents.playerLeave.subscribe(({playerId}) => {
-    fireLimiter.delete(playerId);
+    forgetHeldPresentation(playerId);
     meleeLimiter.delete(playerId);
     optionsByPlayer.delete(playerId);
     workbenchSessions.delete(playerId);
     lastInteractTick.delete(playerId);
 });
+
+system.runInterval(() => updateHeldPresentation(world.getPlayers(), gunProfile, optionsFor, notifyNative), 1);

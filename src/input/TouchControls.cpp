@@ -597,6 +597,7 @@ std::vector<pl::modmenu::ConfigNodeV2> TouchControls::configNodes() const {
             mCfg.fireDragSensitivity, 1.0f, 0.25f, 2.0f, 0.05f, "x"),
         makeToggle("aim_toggle", "controls", "Tap to aim", "Tap once to aim and again to lower the gun. Turn off to hold the button.", mAimToggle),
         makeToggle("auto_reload", "controls", "Reload when empty", "", mCfg.autoReload, false),
+        makeButton("weapon_sling", "controls", "Equip or stow sling", "Move the selected gun to your offhand or return the slung gun to your inventory."),
         makeToggle("enable_crawl", "controls", "Crawl button", "Go prone while holding a gun.", mCfg.enableCrawl),
         makeToggle("ads_low_sens", "controls", "Slow aim movement", "Lower look speed while using sights.", mAdsLowSens),
         makeSliderFloat("zoom_sens_mult", "controls", "Aim look speed", "",
@@ -604,7 +605,7 @@ std::vector<pl::modmenu::ConfigNodeV2> TouchControls::configNodes() const {
 
         makeToggle("show_hud", "hud", "Ammo display", "Show ammo and fire mode.", mHudEnabled),
         makeToggle("hold_only", "hud", "Hide ammo display without a gun", "", mHoldOnlyHud),
-        makeToggle("hud_edit_mode", "hud", "Edit on-screen layout", "Drag or resize buttons and panels.", mCfg.hudEditMode, false),
+        makeButton("hud_edit_mode", "hud", mCfg.hudEditMode ? "Finish editing layout" : "Edit on-screen layout", "Drag or resize buttons and panels."),
         makeButton("reset_hud_layout", "hud", "Reset on-screen layout", "Restore the default button and panel positions, sizes and opacity."),
         makeToggle("refit_bg_blur", "hud", "Blur behind menus", "Blur the world behind the workbench and attachment menus.", mCfg.refitBgBlur),
         makeToggle("custom_icons", "hud", "Gun inventory icons", "Use gun pack artwork for inventory icons.", mCustomIcons),
@@ -935,7 +936,7 @@ void TouchControls::registerAll(
                     if (bi >= 0) syncCfg = true;
                 }
             } else if (key == "hud_edit_mode") {
-                mCfg.hudEditMode = parseBool(value);
+                mCfg.hudEditMode = !mCfg.hudEditMode;
                 syncCfg = true;
                 persist = false;
                 pushConfigSchema();
@@ -1051,6 +1052,9 @@ void TouchControls::registerAll(
             } else if (key == "creative_tabs_enabled") {
                 mCreativeTabsEnabled = parseBool(value);
                 if (callbacks.onCreativeTabsChanged) callbacks.onCreativeTabsChanged(mEnabled && mCreativeTabsEnabled);
+            } else if (key == "weapon_sling") {
+                runtime.toggleWeaponSling();
+                persist = false;
             } else if (key == "reload_packs") {
                 if (callbacks.onReloadPacks) callbacks.onReloadPacks();
                 persist = false;
